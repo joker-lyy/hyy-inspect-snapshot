@@ -303,15 +303,13 @@ function rankListHTML(summary, metric){
   let items;
   if(metric==="rectRate"){
     // 整改率排行（2026-11-30 用户要求）：
-    //   有整改单(rectNeed>0)的区域都参与，整改率 0% 也照常显示（排末尾并标红），
-    //   体现「有整改单但没整改」。隐藏区域中「有整改单但一项未整改(rectDone=0)」的
-    //   （如开业督导组）破例纳入并显示 0%，作为警示；其余隐藏区域仍按全站口径排除。
-    const hiddenUnrectified=(summary||[]).filter(r=>EXCLUDED_REGIONS.has(r.region)
-        && (r.rectNeed||0)>0 && (r.rectDone||0)===0);
-    const pool=visibleRegions(summary).concat(hiddenUnrectified);
-    items=pool.filter(r=>(r.rectNeed||0)>0)
+    //   有整改单(rectNeed>0)的可见区域都参与，整改率 0% 也照常显示（排末尾并标红），
+    //   体现「有整改单但没整改」（如上周陈秀金区域 10 张未整改）。
+    //   隐藏区域（直营组 / 伍雅晴区域 / 开业督导组）一律不参与排行，
+    //   其整改单仍通过顶部 KPI 与合计行的全量口径体现。
+    items=visibleRegions(summary).filter(r=>(r.rectNeed||0)>0)
       .map(r=>({region:r.region, value:Number(r[metric]||0),
-                warn:EXCLUDED_REGIONS.has(r.region)&&(r.rectDone||0)===0}))
+                warn:(r.rectDone||0)===0}))
       .sort((a,b)=> b.value - a.value);
   } else {
     items=visibleRegions(summary).map(r=>({region:r.region, value:Number(r[metric]||0)}))
