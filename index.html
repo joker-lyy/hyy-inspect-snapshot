@@ -209,11 +209,13 @@ function rateStep(label,val,sub,cls){
 }
 function pill(text,type){return `<span class="pill ${type||'n'}">${text}</span>`;}
 
-// 用户要求从看板「区域维度」整体去除的区域（2026-11-13）：
+// 用户要求从看板「区域维度」整体去除的区域（2026-11-13，2026-11-30 追加开业督导组）：
 //   直营组 = 直营门店，不属于加盟营运组考核口径；伍雅晴区域 = 本期无提交。
+//   开业督导组 = 无有效门店(totalStores=0)，区域行不展示；但其整改单(rectNeed=1,rectDone=0)
+//                 必须继续计入合计/顶部 KPI 的整改率分母，以体现「有整改单但未整改」。
 // 统一作用于：区域下钻表 / 周月对比表 / 排行榜 / 区域筛选下拉。
 // 注意：只隐藏区域行，合计行与整体 KPI 仍按全量口径计算，门店明细与导出数据不变。
-const EXCLUDED_REGIONS = new Set(["直营组","伍雅晴区域"]);
+const EXCLUDED_REGIONS = new Set(["直营组","伍雅晴区域","开业督导组"]);
 function visibleRegions(summary){ return (summary||[]).filter(r=>!EXCLUDED_REGIONS.has(r.region)); }
 // 门店级明细统一剔除隐藏区域：覆盖门店清单 / 风险榜 / 红黑榜 / 分享图。
 // regionSummary 的行不带 storeCode / fullName，不受影响 → 合计与顶部 KPI 保持全量口径。
@@ -286,8 +288,9 @@ function regionTableHTML(kind, summary){
       <td>${pill(pct(tot.closed/tot.rectNeed*100),rateCls(tot.closed/tot.rectNeed*100))}</td>
       <td>${tot.overdue}</td></tr>`;
   }
-  const hidden=summary.length-shown.length;
-  const note=hidden?`<div class="note">已隐藏 ${hidden} 个区域（${[...EXCLUDED_REGIONS].filter(x=>summary.some(r=>r.region===x)).join("、")}）；合计与顶部 KPI 仍为全量口径。</div>`:"";
+  const hiddenRows=summary.filter(r=>EXCLUDED_REGIONS.has(r.region));
+  const hNeed=hiddenRows.reduce((a,r)=>a+(r.rectNeed||0),0), hDone=hiddenRows.reduce((a,r)=>a+(r.rectDone||0),0);
+  const note=hiddenRows.length?`<div class="note">已隐藏 ${hiddenRows.length} 个区域（${hiddenRows.map(r=>r.region).join("、")}）；合计与顶部 KPI 仍为全量口径${hNeed?`，其中 ${hNeed} 张整改单（已整改 ${hDone} 张）已计入合计整改率`: ""}。</div>`:"";
   return `<div class="rwrap"><table class="rtable"><thead>${head}</thead><tbody>${rows}${totalRow}</tbody></table></div>${note}`;
 }
 
@@ -379,7 +382,11 @@ function regionCmpTableHTML(kind, thisSummary, lastSummary){
         ${intCmpCell(t.submittedStores,l.submittedStores)}</tr>`;
     }).join("");
   }
-  const note=`<div class="cmpnote">本期 = 本周/本月，上期 = 上周/上月；格式「本期 / 上期」，下方 ▲上升(绿) / ▼下降(红)。</div>`;
+  const hiddenRows=[];
+  [thisSummary,lastSummary].forEach(s=>(s||[]).forEach(r=>{ if(r&&EXCLUDED_REGIONS.has(r.region)&&!hiddenRows.some(x=>x.region===r.region)) hiddenRows.push(r); }));
+  const hNeed=hiddenRows.reduce((a,r)=>a+(r.rectNeed||0),0), hDone=hiddenRows.reduce((a,r)=>a+(r.rectDone||0),0);
+  const cmpHidden=hiddenRows.length?`<div class="note">已隐藏 ${hiddenRows.length} 个区域（${hiddenRows.map(r=>r.region).join("、")}）；合计与顶部 KPI 仍为全量口径${hNeed?`，其中 ${hNeed} 张整改单（已整改 ${hDone} 张）已计入整改率`: ""}。</div>`:"";
+  const note=`<div class="cmpnote">本期 = 本周/本月，上期 = 上周/上月；格式「本期 / 上期」，下方 ▲上升(绿) / ▼下降(红)。</div>${cmpHidden}`;
   return `<div class="rwrap scroll-x"><table class="rtable"><thead>${head}</thead><tbody>${body}</tbody></table></div>${note}`;
 }
 
