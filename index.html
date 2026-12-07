@@ -321,11 +321,15 @@ function rankListHTML(summary, metric){
       .sort((a,b)=> b.value - a.value);
   }
   if(!items.length) return '<div class="note">本周期暂无区域数据</div>';
-  const max=Math.max(...items.filter(i=>i.need>0).map(i=>i.value), 1);
+  const isRect=(metric==="rectRate");
+  // max 只对「有整改单」的区域取，避免无单区域(—)把比例尺拉大；
+  // 完成率等非整改率排行按全部 items 取 max。
+  const max=Math.max(...(isRect?items.filter(i=>(i.need||0)>0):items).map(i=>i.value), 1);
   const medal=["gold","silver","bronze"];
   return items.map((it,idx)=>{
     const mc=idx<3?medal[idx]:"";
-    const hasNeed=it.need>0;
+    // 只有整改率排行才判断 need；其他指标(完成率等)没有 need 字段，必须正常显示数值
+    const hasNeed=!isRect || (it.need||0)>0;
     const w=hasNeed&&max? (it.value/max*100):0;
     const valCls=!hasNeed?"z":(it.value===0?"z":(it.value<40?"low":""));
     const warnSpan=it.warn?'<span class="rankwarn" title="有整改单但未整改">需整改</span>':"";
