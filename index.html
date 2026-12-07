@@ -150,6 +150,7 @@
   .rankval.low{color:#d97706}
   .rankval.z{color:#dc2626}
   .rankwarn{display:inline-block;margin-left:5px;padding:0 5px;border-radius:8px;background:#fdecec;color:#dc2626;font-size:10px;font-weight:600;vertical-align:middle}
+  .ranknone{color:#9ca3af;font-weight:500}
   @media(max-width:980px){.kpis{grid-template-columns:repeat(3,1fr)}.cmp,.grid2{grid-template-columns:1fr}.funnel{gap:8px}.rtable{font-size:11px}}
 </style>
 </head>
@@ -307,28 +308,33 @@ function rankListHTML(summary, metric){
     //   体现「有整改单但没整改」（如上周陈秀金区域 10 张未整改）。
     //   隐藏区域（直营组 / 伍雅晴区域 / 开业督导组）一律不参与排行，
     //   其整改单仍通过顶部 KPI 与合计行的全量口径体现。
-    items=visibleRegions(summary).filter(r=>(r.rectNeed||0)>0)
+    // 2026-12-07 补充：所有可见区域都进榜（不再过滤 rectNeed=0）。
+    //   无整改单的区域显示「— 无整改单」排末尾，避免「上周少了一个区域」；
+    //   有整改单未整改仍显示 0% 红字 + 需整改标签，保留原警示逻辑。
+    items=visibleRegions(summary)
       .map(r=>({region:r.region, value:Number(r[metric]||0),
-                warn:(r.rectDone||0)===0}))
-      .sort((a,b)=> b.value - a.value);
+                need:(r.rectNeed||0), warn:(r.rectNeed||0)>0&&(r.rectDone||0)===0}))
+      .sort((a,b)=> (b.need>0)-(a.need>0) || b.value - a.value);
   } else {
     items=visibleRegions(summary).map(r=>({region:r.region, value:Number(r[metric]||0)}))
       .filter(i=>i.value>0)   // 0%（无数据）的区域不参与排行
       .sort((a,b)=> b.value - a.value);
   }
-  if(!items.length) return '<div class="note">本周期暂无有整改单的区域</div>';
-  const max=Math.max(...items.map(i=>i.value), 1);
+  if(!items.length) return '<div class="note">本周期暂无区域数据</div>';
+  const max=Math.max(...items.filter(i=>i.need>0).map(i=>i.value), 1);
   const medal=["gold","silver","bronze"];
   return items.map((it,idx)=>{
     const mc=idx<3?medal[idx]:"";
-    const w=max? (it.value/max*100):0;
-    const valCls=it.value===0?"z":(it.value<40?"low":"");
+    const hasNeed=it.need>0;
+    const w=hasNeed&&max? (it.value/max*100):0;
+    const valCls=!hasNeed?"z":(it.value===0?"z":(it.value<40?"low":""));
     const warnSpan=it.warn?'<span class="rankwarn" title="有整改单但未整改">需整改</span>':"";
+    const valTxt=hasNeed?pct(it.value):'<span class="ranknone" title="本周期无整改单">—</span>';
     return `<div class="rankrow">
       <span class="rankno ${mc}">${idx+1}</span>
       <span class="rankname" title="${it.region}">${it.region}${warnSpan}</span>
       <span class="rankbar"><i style="width:${w.toFixed(1)}%"></i></span>
-      <span class="rankval ${valCls}">${pct(it.value)}</span>
+      <span class="rankval ${valCls}">${valTxt}</span>
     </div>`;
   }).join("");
 }
@@ -762,7 +768,7 @@ function cgRectBoardHTML(c){
     <div class="grid2"><div class="rankwrap"><div class="ranktitle cg">整改率排行</div>${rank}</div>
       <div class="rankwrap"><div class="ranktitle cg">整改指标环比</div>${sumTable}</div></div>
     ${cmpWeeks}${cmpMonths}
-    <div class="note">* 巡检整改率 = 整改完成 ÷ 需整改；闭环率 = 已闭环 ÷ 需整改。区域行中「有整改单未整改」的区域整改率显示 0%（红字标记），隐藏区域（直营组／伍雅晴区域／开业督导组）不参与排行，其整改单仍计入整体整改率。</div>`;
+    <div class="note">* 巡检整改率 = 整改完成 ÷ 需整改；闭环率 = 已闭环 ÷ 需整改。排行含全部可见区域：有整改单未整改显示 0%（红字 + 需整改标记），「—」表示该周期无整改单（排末尾）；隐藏区域（直营组／伍雅晴区域／开业督导组）不参与排行，其整改单仍计入整体整改率。</div>`;
 }
 
 function renderCg(c, showCmp){
