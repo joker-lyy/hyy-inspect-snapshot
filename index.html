@@ -700,6 +700,71 @@ function shareUnfinished(){
   b.textContent="✅ 已生成图片"; setTimeout(()=>{b.textContent=old;},1800);
 }
 
+// 板块二 · 常规巡检整改率看板：整体四率 + 区域整改率排行 + 周/月对比（2026-11-30 新增）
+function cgRectBoardHTML(c){
+  if(!c) return '<div class="note">暂无巡检数据</div>';
+  // 各周期节点（月维度后端只有 this/last，无 lastLast → 月对比固定「本月 vs 上月」）
+  const wk=c.week||{}, mo=c.month||{};
+  let cur, prevWeek, weekLabel, prevWeekLabel;
+  if(PERIOD==="lastweek"){
+    cur=wk.last; prevWeek=wk.lastLast;
+    weekLabel="上周"; prevWeekLabel="上上周";
+  }else if(PERIOD==="week"){
+    cur=wk.this; prevWeek=wk.last;
+    weekLabel="本周"; prevWeekLabel="上周";
+  }else{
+    cur=c.current; prevWeek=(wk&&wk.last);
+    weekLabel="本月累计"; prevWeekLabel="上周";
+  }
+  if(!cur) return '<div class="note">本周期暂无巡检数据</div>';
+
+  // 1) 整体四率漏斗（完成率 / 点评率 / 整改率 / 闭环率）
+  const kpi=cur.kpi||{};
+  const funnel=`<div class="funnel">
+    ${rateStep("完成率",kpi.completionRate,`已巡检 ${kpi.inspectedStores||0} / 应巡检 ${cur.totalStores||0} 门店`,"c1")}
+    ${rateStep("点评率",kpi.reviewRate,`已点评 ${kpi.reviewed||0} / ${kpi.totalReports||0} 报告`,"c2")}
+    ${rateStep("整改率",kpi.rectRate,`整改完成 ${kpi.rectDone||0} / 需整改 ${kpi.rectNeed||0}`,"c3")}
+    ${rateStep("闭环率",kpi.closedRate,`已闭环 ${kpi.closed||0} / 需整改 ${kpi.rectNeed||0}`,"c4")}
+  </div>`;
+
+  // 2) 区域整改率排行（有整改单的可见区域参与，0% 也显示）
+  const rank=rankListHTML(cur.regionSummary,"rectRate");
+
+  // 3) 区域周对比 / 月对比（整改率 列由 regionCmpTableHTML 提供）
+  const cmpWeeks=`<div class="section-title cg" style="margin-top:20px">区域周对比（${weekLabel} vs ${prevWeekLabel}）</div>${regionCmpTableHTML("cg",cur.regionSummary,(prevWeek||{}).regionSummary)}`;
+  // 月对比固定「本月 vs 上月」（后端月维度只有 this/last）
+  const moThis=(mo&&mo.this)||null, moLast=(mo&&mo.last)||null;
+  const cmpMonths=(PERIOD==="custom"||!moThis||!moLast)?"":`<div class="section-title cg" style="margin-top:20px">区域月对比（本月 vs 上月）</div>${regionCmpTableHTML("cg",moThis.regionSummary,moLast.regionSummary)}`;
+
+  // 4) 整改率小结（整体口径：本期 vs 周上期 vs 上月）
+  const k=kpi;
+  const kW=(prevWeek&&prevWeek.kpi)||null;
+  const kM=(moLast&&moLast.kpi)||null;
+  const rows=[
+    ["需整改",k.rectNeed,kW&&kW.rectNeed,kM&&kM.rectNeed],
+    ["已整改",k.rectDone,kW&&kW.rectDone,kM&&kM.rectDone],
+    ["整改率",k.rectRate,kW&&kW.rectRate,kM&&kM.rectRate],
+    ["闭环率",k.closedRate,kW&&kW.closedRate,kM&&kM.closedRate]
+  ];
+  const sumRows=rows.map(([label,now,wLast,mLast])=>{
+    const isRate=(label==="整改率"||label==="闭环率");
+    const fmt=(v)=>isRate?pct(v):(v==null?"—":v);
+    const d=isRate?deltaHTML(now,wLast):deltaIntHTML(now,wLast);
+    return `<tr><td class="l">${label}</td><td><b>${fmt(now)}</b></td><td>${fmt(wLast)}</td><td>${fmt(mLast)}</td><td>${d}</td></tr>`;
+  }).join("");
+  const sumTable=`<div class="rwrap"><table class="rtable"><thead><tr>
+      <th>整改指标</th><th>本期（${weekLabel}）</th><th>${prevWeekLabel}</th><th>上月</th><th>环比（vs ${prevWeekLabel}）</th>
+    </tr></thead><tbody>${sumRows}</tbody></table></div>`;
+
+  return `<div class="section-title cg">巡检整体四率</div>
+    ${funnel}
+    <div class="section-title cg" style="margin-top:20px">区域整改率排行</div>
+    <div class="grid2"><div class="rankwrap"><div class="ranktitle cg">整改率排行</div>${rank}</div>
+      <div class="rankwrap"><div class="ranktitle cg">整改指标环比</div>${sumTable}</div></div>
+    ${cmpWeeks}${cmpMonths}
+    <div class="note">* 巡检整改率 = 整改完成 ÷ 需整改；闭环率 = 已闭环 ÷ 需整改。区域行中「有整改单未整改」的区域整改率显示 0%（红字标记），隐藏区域（直营组／伍雅晴区域／开业督导组）不参与排行，其整改单仍计入整体整改率。</div>`;
+}
+
 function renderCg(c, showCmp){
   let cur;
   if(PERIOD==="lastweek") cur = c.week.last;
@@ -1205,7 +1270,8 @@ function render(){
     <div id="rbWrap"></div>
   </div>`;
   const cgHtml=`<div class="panel">
-    <h2><span class="tag cg">板块二</span>常规巡检 · 问题 Top10 对比 <span class="desc">本期 vs 上期 不合格次数环比（巡检四率与区域下钻已下线）</span></h2>
+    <h2><span class="tag cg">板块二</span>常规巡检 · 整改率与对比 <span class="desc">整体四率 → 区域整改率 → 周对比 / 月对比（随时间段联动）</span></h2>
+    <div id="cgRectBoard"></div>
     <div><div class="section-title cg">QSC Top10 问题项</div><div id="cgQsc"></div></div>
     ${exportBarHTML("cg")}
   </div>`;
@@ -1267,7 +1333,8 @@ function render(){
     });
   }
   document.getElementById("selfTabsWrap").innerHTML=renderSelfTables(d.self);
-  // 板块二已裁剪：仅保留 QSC Top10
+  // 板块二：巡检整改率看板（整体四率 / 区域整改率 / 周月对比）+ QSC Top10
+  document.getElementById("cgRectBoard").innerHTML=cgRectBoardHTML(d.cg);
   document.getElementById("cgQsc").innerHTML=renderCgQsc(d.cg);
   renderRedBlack(d, selfCur);
   renderRisk(d);
