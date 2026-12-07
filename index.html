@@ -296,7 +296,7 @@ function regionTableHTML(kind, summary){
   }
   const hiddenRows=summary.filter(r=>EXCLUDED_REGIONS.has(r.region));
   const hNeed=hiddenRows.reduce((a,r)=>a+(r.rectNeed||0),0), hDone=hiddenRows.reduce((a,r)=>a+(r.rectDone||0),0);
-  const note=hiddenRows.length?`<div class="note">已隐藏 ${hiddenRows.length} 个区域（${hiddenRows.map(r=>r.region).join("、")}）；合计与顶部 KPI 仍为全量口径${hNeed?`，其中 ${hNeed} 张整改单（已整改 ${hDone} 张）已计入合计整改率`: ""}。</div>`:"";
+  const note=hiddenRows.length?`<div class="note">已隐藏 ${hiddenRows.length} 个区域（${hiddenRows.map(r=>r.region).join("、")}）；合计与顶部 KPI 仍为全量口径${hNeed?`，其中 ${hNeed} 份整改单（已整改 ${hDone} 份）已计入合计整改率`: ""}。</div>`:"";
   return `<div class="rwrap"><table class="rtable"><thead>${head}</thead><tbody>${rows}${totalRow}</tbody></table></div>${note}`;
 }
 
@@ -415,7 +415,7 @@ function regionCmpTableHTML(kind, thisSummary, lastSummary){
   const hiddenRows=[];
   [thisSummary,lastSummary].forEach(s=>(s||[]).forEach(r=>{ if(r&&EXCLUDED_REGIONS.has(r.region)&&!hiddenRows.some(x=>x.region===r.region)) hiddenRows.push(r); }));
   const hNeed=hiddenRows.reduce((a,r)=>a+(r.rectNeed||0),0), hDone=hiddenRows.reduce((a,r)=>a+(r.rectDone||0),0);
-  const cmpHidden=hiddenRows.length?`<div class="note">已隐藏 ${hiddenRows.length} 个区域（${hiddenRows.map(r=>r.region).join("、")}）；合计与顶部 KPI 仍为全量口径${hNeed?`，其中 ${hNeed} 张整改单（已整改 ${hDone} 张）已计入整改率`: ""}。</div>`:"";
+  const cmpHidden=hiddenRows.length?`<div class="note">已隐藏 ${hiddenRows.length} 个区域（${hiddenRows.map(r=>r.region).join("、")}）；合计与顶部 KPI 仍为全量口径${hNeed?`，其中 ${hNeed} 份整改单（已整改 ${hDone} 份）已计入整改率`: ""}。</div>`:"";
   const note=`<div class="cmpnote">本期 = 本周/本月，上期 = 上周/上月；格式「本期 / 上期」，下方 ▲上升(绿) / ▼下降(红)。</div>${cmpHidden}`;
   return `<div class="rwrap scroll-x"><table class="rtable"><thead>${head}</thead><tbody>${body}</tbody></table></div>${note}`;
 }
@@ -726,7 +726,7 @@ function undoneRankHTML(summary){
   if(!rows.length) return '<div class="note">本周期暂无需整改的区域</div>';
   const max=Math.max(...rows.map(r=>r.doing),1);
   const total=rows.reduce((s,r)=>s+r.doing,0);
-  return `<div class="note" style="margin:0 0 6px">共 <b>${total}</b> 张整改单未完成（${rows.length} 个区域）</div>`
+  return `<div class="note" style="margin:0 0 6px">共 <b>${total}</b> 份整改单未完成（${rows.length} 个区域）</div>`
     +rows.map((r,idx)=>{
       const w=(r.doing/max*100).toFixed(1);
       const cls=idx<3?"top":"";
@@ -735,7 +735,7 @@ function undoneRankHTML(summary){
         <span class="rankno ${cls}">${idx+1}</span>
         <span class="rankname" title="${r.region}">${r.region}${ov}</span>
         <span class="rankbar"><i style="width:${w}%"></i></span>
-        <span class="rankval"><b>${r.doing}</b> 张 <span class="rankfrac">/ ${r.need}</span> <span class="rankfrac">· ${pct(r.rate)}</span></span>
+        <span class="rankval"><b>${r.doing}</b> 份 <span class="rankfrac">/ ${r.need}</span> <span class="rankfrac">· ${pct(r.rate)}</span></span>
       </div>`;
     }).join("");
 }
