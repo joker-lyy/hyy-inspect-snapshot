@@ -151,6 +151,8 @@
   .rankval.z{color:#dc2626}
   .rankwarn{display:inline-block;margin-left:5px;padding:0 5px;border-radius:8px;background:#fdecec;color:#dc2626;font-size:10px;font-weight:600;vertical-align:middle}
   .ranknone{color:#9ca3af;font-weight:500}
+  .rankno.top{background:#fff3cd;color:#b8860b}
+  .rankfrac{font-weight:500;color:var(--sub);font-size:11px}
   @media(max-width:980px){.kpis{grid-template-columns:repeat(3,1fr)}.cmp,.grid2{grid-template-columns:1fr}.funnel{gap:8px}.rtable{font-size:11px}}
 </style>
 </head>
@@ -710,6 +712,34 @@ function shareUnfinished(){
   b.textContent="✅ 已生成图片"; setTimeout(()=>{b.textContent=old;},1800);
 }
 
+// 整改单未完成区域排名（2026-12-07 用户要求）：
+//   按「未完成整改单数 doing」降序，附带需整改总数与整改率分数。
+//   doing 来自后端 regionSummary（自检 doing=整改中；巡检 doing=整改中）。
+//   隐藏区域一律排除；doing=0 的区域显示「—」排末尾。
+function undoneRankHTML(summary){
+  const rows=visibleRegions(summary||[])
+    .map(r=>({region:r.region, doing:Number(r.doing||0), need:Number(r.rectNeed||0),
+              done:Number(r.rectDone||0), rate:Number(r.rectRate||0),
+              overdue:Number(r.overdue||0)}))
+    .filter(r=>r.need>0)   // 只有存在整改单的区域才参与「未完成整改」排名
+    .sort((a,b)=> b.doing - a.doing || a.rate - b.rate);
+  if(!rows.length) return '<div class="note">本周期暂无需整改的区域</div>';
+  const max=Math.max(...rows.map(r=>r.doing),1);
+  const total=rows.reduce((s,r)=>s+r.doing,0);
+  return `<div class="note" style="margin:0 0 6px">共 <b>${total}</b> 张整改单未完成（${rows.length} 个区域）</div>`
+    +rows.map((r,idx)=>{
+      const w=(r.doing/max*100).toFixed(1);
+      const cls=idx<3?"top":"";
+      const ov=r.overdue>0?`<span class="rankwarn" title="其中逾期整改">逾期${r.overdue}</span>`:"";
+      return `<div class="rankrow">
+        <span class="rankno ${cls}">${idx+1}</span>
+        <span class="rankname" title="${r.region}">${r.region}${ov}</span>
+        <span class="rankbar"><i style="width:${w}%"></i></span>
+        <span class="rankval"><b>${r.doing}</b> 张 <span class="rankfrac">/ ${r.need}</span> <span class="rankfrac">· ${pct(r.rate)}</span></span>
+      </div>`;
+    }).join("");
+}
+
 // 板块二 · 常规巡检整改率看板：整体四率 + 区域整改率排行 + 周/月对比（2026-11-30 新增）
 function cgRectBoardHTML(c){
   if(!c) return '<div class="note">暂无巡检数据</div>';
@@ -771,6 +801,7 @@ function cgRectBoardHTML(c){
     <div class="section-title cg" style="margin-top:20px">区域整改率排行</div>
     <div class="grid2"><div class="rankwrap"><div class="ranktitle cg">整改率排行</div>${rank}</div>
       <div class="rankwrap"><div class="ranktitle cg">整改指标环比</div>${sumTable}</div></div>
+    <div class="rankwrap" style="margin-top:14px"><div class="ranktitle cg">巡检整改单 · 未完成区域排名 <span class="desc">按未完成整改单数降序，含整改率分数</span></div>${undoneRankHTML(cur.regionSummary)}</div>
     ${cmpWeeks}${cmpMonths}
     <div class="note">* 巡检整改率 = 整改完成 ÷ 需整改；闭环率 = 已闭环 ÷ 需整改。排行含全部可见区域：有整改单未整改显示 0%（红字 + 需整改标记），「—」表示该周期无整改单（排末尾）；隐藏区域（直营组／伍雅晴区域／开业督导组）不参与排行，其整改单仍计入整体整改率。</div>`;
 }
@@ -1299,6 +1330,7 @@ function render(){
       <div class="rankwrap"><div class="ranktitle">完成率排行</div><div id="selfRankComp"></div></div>
       <div class="rankwrap"><div class="ranktitle">整改率排行</div><div id="selfRankRect"></div></div>
     </div>
+    <div class="rankwrap" style="margin-top:14px"><div class="ranktitle">自检整改单 · 未完成区域排名 <span class="desc">按未完成整改单数降序，含整改率分数</span></div><div id="selfRankUndone"></div></div>
     <div id="selfWeekCmpBlock"><div class="section-title" style="margin-top:20px" id="selfWeekCmpTitle">区域周对比（本周 vs 上周）</div>
     <div id="selfRegionWeekCmp"></div></div>
     <div id="selfMonthCmpBlock"><div class="section-title" style="margin-top:20px" id="selfMonthCmpTitle">区域月对比（本月 vs 上月）</div>
@@ -1383,6 +1415,7 @@ function render(){
   document.getElementById("selfRegion").innerHTML=regionTableHTML("self", selfCur.regionSummary);
   document.getElementById("selfRankComp").innerHTML=rankListHTML(selfCur.regionSummary, "completionRate");
   document.getElementById("selfRankRect").innerHTML=rankListHTML(selfCur.regionSummary, "rectRate");
+  document.getElementById("selfRankUndone").innerHTML=undoneRankHTML(selfCur.regionSummary);
   if(hasCmp){
     if(PERIOD==="lastweek"){
       const wk=selfCmpNode("week");
