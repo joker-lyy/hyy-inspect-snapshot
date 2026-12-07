@@ -775,6 +775,74 @@ function cgRectBoardHTML(c){
     <div class="note">* 巡检整改率 = 整改完成 ÷ 需整改；闭环率 = 已闭环 ÷ 需整改。排行含全部可见区域：有整改单未整改显示 0%（红字 + 需整改标记），「—」表示该周期无整改单（排末尾）；隐藏区域（直营组／伍雅晴区域／开业督导组）不参与排行，其整改单仍计入整体整改率。</div>`;
 }
 
+// 板块二：常规巡检整改明细（门店级），与自检「未完成数据」表格同款
+function renderCgTables(c){
+  if(!c) return "";
+  const node=cgNode();
+  const rows=node.storeRows||[];
+  const done=rows.filter(r=>r.changeStatus==="整改完成");
+  const undo=rows.filter(r=>r.changeStatus==="整改中"||r.changeStatus==="未整改");
+  const tabs=`<div class="tabs" id="cgTabs">
+    <div class="tab on" data-t="stores">已提交门店<span class="badge">${filterByRegion(rows).length}</span></div>
+    <div class="tab" data-t="done">整改完成数据<span class="badge">${filterByRegion(done).length}</span></div>
+    <div class="tab" data-t="undo">未完成数据<span class="badge">${filterByRegion(undo).length}</span></div>
+  </div>`;
+  return tabs+`<div id="cgTableWrap"></div>`;
+}
+function cgNode(){
+  const c=DATA.cg||{}; const wk=c.week||{};
+  if(PERIOD==="lastweek") return wk.last||{};
+  if(PERIOD==="week") return wk.this||{};
+  return c.current||{};
+}
+function paintCgTable(t){
+  const rows0=cgNode().storeRows||[];
+  let rows;
+  if(t==="done") rows=rows0.filter(r=>r.changeStatus==="整改完成");
+  else if(t==="undo") rows=rows0.filter(r=>r.changeStatus==="整改中"||r.changeStatus==="未整改");
+  else rows=rows0;
+  rows=filterByRegion(rows);
+  let html="";
+  if(t==="stores"){
+    html=`<div class="scroll"><table><thead><tr>
+      <th>门店</th><th>区域</th><th>报告日期</th><th>模板</th><th>是否合格</th><th>整改状态</th><th>评分</th></tr></thead><tbody>`;
+    if(!rows.length) html+=`<tr><td colspan="7" style="color:var(--sub);text-align:center;padding:16px">本筛选无巡检报告</td></tr>`;
+    rows.forEach(r=>{
+      const ip=r.isPassString||"", ipType=ip.indexOf("不合格")>=0?"r":(ip.indexOf("有不合格")>=0?"y":"g");
+      const cs=r.changeStatus||"", csType=cs==="整改完成"?"g":(cs==="整改中"?"y":"n");
+      html+=`<tr><td>${r.fullName}</td><td>${r.region}</td><td>${r.reportDate||"—"}</td><td>${r.templateName||"—"}</td>
+        <td>${pill(ip,ipType)}</td><td>${pill(cs||"—",csType)}</td><td>${r.reviewed?r.score:"未点评"}</td></tr>`;
+    });
+    html+=`</tbody></table></div><div class="note">共 ${rows.length} 条巡检报告${REGION!=="全部"?"（已按 "+REGION+" 筛选）":""}；一条报告一行</div>`;
+  }else if(t==="done"){
+    html=`<div class="scroll"><table><thead><tr>
+      <th>门店</th><th>区域</th><th>报告日期</th><th>模板</th><th>是否合格</th><th>整改完成时间</th><th>超期状态</th></tr></thead><tbody>`;
+    if(!rows.length) html+=`<tr><td colspan="7" style="color:var(--sub);text-align:center;padding:16px">本筛选无整改完成记录</td></tr>`;
+    rows.forEach(r=>{
+      const ip=r.isPassString||"", ipType=ip.indexOf("不合格")>=0?"r":(ip.indexOf("有不合格")>=0?"y":"g");
+      const ov=r.isExpiredCorrect===true;
+      html+=`<tr><td>${r.fullName}</td><td>${r.region}</td><td>${r.reportDate||"—"}</td><td>${r.templateName||"—"}</td>
+        <td>${pill(ip,ipType)}</td><td>${r.realCorrected?String(r.realCorrected).slice(0,10):"—"}</td>
+        <td>${pill(ov?"逾期":"正常",ov?"r":"g")}</td></tr>`;
+    });
+    html+=`</tbody></table></div><div class="note">共 ${rows.length} 条整改完成记录${REGION!=="全部"?"（已按 "+REGION+" 筛选）":""}</div>`;
+  }else{
+    html=`<div class="scroll"><table><thead><tr>
+      <th>门店</th><th>区域</th><th>报告日期</th><th>模板</th><th>整改状态</th><th>整改期限</th><th>超期状态</th></tr></thead><tbody>`;
+    if(!rows.length) html+=`<tr><td colspan="7" style="color:var(--sub);text-align:center;padding:16px">本筛选无未完成整改项 🎉</td></tr>`;
+    const _t=new Date();
+    const _tstr=_t.getFullYear()+"-"+String(_t.getMonth()+1).padStart(2,"0")+"-"+String(_t.getDate()).padStart(2,"0");
+    rows.forEach(r=>{
+      const cs=r.changeStatus||"", csType=cs==="整改中"?"y":"n";
+      const dl=r.shouldCorrected||"";
+      const ov=(dl&&dl<_tstr)||(r.isExpiredCorrect===true);
+      html+=`<tr><td>${r.fullName}</td><td>${r.region}</td><td>${r.reportDate||"—"}</td><td>${r.templateName||"—"}</td>
+        <td>${pill(cs,csType)}</td><td>${dl||"—"}</td><td>${pill(ov?"逾期":"正常",ov?"r":"n")}</td></tr>`;
+    });
+    html+=`</tbody></table></div><div class="note">共 ${rows.length} 条未完成整改（涉及 ${new Set(rows.map(r=>r.storeCode)).size} 家门店）${REGION!=="全部"?"（已按 "+REGION+" 筛选）":""}；一条报告一行，同店多条会重复出现；超期状态按慧运营整改期限判断——超过期限仍未整改即逾期</div>`;
+  }
+  document.getElementById("cgTableWrap").innerHTML=html;
+}
 function renderCg(c, showCmp){
   let cur;
   if(PERIOD==="lastweek") cur = c.week.last;
@@ -1283,6 +1351,8 @@ function render(){
     <h2><span class="tag cg">板块二</span>常规巡检 · 整改率与对比 <span class="desc">整体四率 → 区域整改率 → 周对比 / 月对比（随时间段联动）</span></h2>
     <div id="cgRectBoard"></div>
     <div><div class="section-title cg">QSC Top10 问题项</div><div id="cgQsc"></div></div>
+    <div class="section-title cg" style="margin-top:20px">巡检门店明细 <span class="desc">已提交 / 整改完成 / 未完成，随时间段与区域筛选联动</span></div>
+    <div id="cgTabsWrap" style="margin-top:12px"></div>
     ${exportBarHTML("cg")}
   </div>`;
 
@@ -1346,6 +1416,15 @@ function render(){
   // 板块二：巡检整改率看板（整体四率 / 区域整改率 / 周月对比）+ QSC Top10
   document.getElementById("cgRectBoard").innerHTML=cgRectBoardHTML(d.cg);
   document.getElementById("cgQsc").innerHTML=renderCgQsc(d.cg);
+  document.getElementById("cgTabsWrap").innerHTML=renderCgTables(d.cg);
+  paintCgTable("stores");
+  document.querySelectorAll("#cgTabs .tab[data-t]").forEach(t=>{
+    t.onclick=()=>{
+      document.querySelectorAll("#cgTabs .tab").forEach(x=>x.classList.remove("on"));
+      t.classList.add("on");
+      paintCgTable(t.dataset.t);
+    };
+  });
   renderRedBlack(d, selfCur);
   renderRisk(d);
   renderSelfRisk(d);
