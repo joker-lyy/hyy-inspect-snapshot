@@ -595,84 +595,6 @@ function doExport(boardKey){
   window.open(url, "_blank");
 }
 
-// ---------- 培训组独立数据（2026-12-11） ----------
-function trainingNode(){ return (DATA&&DATA.training)||null; }
-function renderTraining(){
-  const wrap=document.getElementById("trainingBody");
-  if(!wrap) return;
-  const tr=trainingNode();
-  if(!tr || tr.available===false || !(tr.storeRows||[]).length){
-    wrap.innerHTML=`<div class="note">本周期暂无培训组自检数据</div>`;
-    return;
-  }
-  const k=tr.kpi||{};
-  const kpis=`<div class="kpis">
-    ${kpiCard("总门店数",k.totalStores||tr.storeRows.length,"家","培训组有效门店","")}
-    ${kpiCard("完成率",pct(k.completionRate),"",`提交门店 ${k.submittedStores||0} / ${k.totalStores||0} 家`,"rate")}
-    ${kpiCard("合格门店",k.qualifiedStores||0,"家",`合格率 ${pct(k.qualifiedRate)}（已点评合格且无不合格）`,"green")}
-    ${kpiCard("已提交次数",k.completed||0,"次",`应完成 ${k.should||0} 次 · 按次完成率 ${pct(k.reportCompletionRate)}`,"")}
-    ${kpiCard("整改率",pct(k.rectRate),"",`整改完成 ${k.rectDone||0} / 需整改 ${k.rectNeed||0}`,"green")}
-  </div>`;
-  const tabs=`<div class="tabs" id="trainingTabs">
-    <div class="tab on" data-t="stores">门店明细<span class="badge">${tr.storeRows.length}</span></div>
-    <div class="tab" data-t="pass">合格门店<span class="badge">${(tr.passRows||[]).length}</span></div>
-    <div class="tab" data-t="regions">区域汇总</div>
-  </div><div id="trainingTableWrap"></div>`;
-  wrap.innerHTML=kpis+tabs+`<div class="toolbar" style="margin-top:10px">
-    <span class="lab">导出：</span>
-    <select id="training_ds">
-      <option value="training_stores">培训组门店明细</option>
-      <option value="training_pass">培训组合格门店</option>
-    </select>
-    <select id="training_period">${PERIOD_OPTS}</select>
-    <button class="export" onclick="doExport('training')">导出 Excel</button>
-    <span class="spacer"></span>
-  </div>
-  <div class="note" style="margin-top:8px">* 培训组数据独立于加盟营运组：报告/完成率接口按培训组 organizeId 隔离，再按培训组门店名册过滤，不会把加盟/开业/筹建门店混进来。三品项（效期/三文鱼/鲷鱼）为全组织口径，接口无法按组织拆分，故涉及门店含培训组门店。</div>`;
-  paintTrainingTable("stores");
-}
-function paintTrainingTable(t){
-  const tr=trainingNode();
-  const wrap=document.getElementById("trainingTableWrap");
-  if(!wrap||!tr) return;
-  let html="";
-  if(t==="stores"){
-    const rows=tr.storeRows||[];
-    html=`<div class="scroll"><table><thead><tr>
-      <th>门店</th><th>区域</th><th>门店编码</th><th>已提交</th><th>应完成</th><th>未完成</th>
-      <th>完成率</th><th>合格</th><th>不合格</th><th>店均评分</th></tr></thead><tbody>`;
-    rows.forEach(r=>{
-      html+=`<tr><td>${r.fullName}</td><td>${r.region}</td><td>${r.storeCode}</td><td>${r.completed}</td>
-        <td>${r.should}</td><td>${r.unfinished}</td>
-        <td>${pill(pct(r.completionRate),rateCls(r.completionRate))}</td>
-        <td>${r.hg}</td><td>${r.bhg}</td><td>${r.dppjf}</td></tr>`;
-    });
-    html+=`</tbody></table></div><div class="note">共 ${rows.length} 家培训组门店（开店+打烊合并）</div>`;
-  }else if(t==="pass"){
-    const rows=tr.passRows||[];
-    html=`<div class="scroll"><table><thead><tr>
-      <th>门店</th><th>区域</th><th>门店编码</th><th>已提交</th><th>应完成</th><th>合格次数</th><th>不合格次数</th></tr></thead><tbody>`;
-    if(rows.length===0) html+=`<tr><td colspan="7" style="color:var(--sub);text-align:center;padding:16px">本周期暂无合格门店</td></tr>`;
-    rows.forEach(r=>{
-      html+=`<tr><td>${r.fullName}</td><td>${r.region}</td><td>${r.storeCode}</td><td>${r.completed}</td>
-        <td>${r.should}</td><td><b style="color:#16a34a">${r.hg}</b></td><td>${r.bhg}</td></tr>`;
-    });
-    html+=`</tbody></table></div><div class="note">共 ${rows.length} 家合格门店（已点评合格 &gt; 0 且无不合格；未点评不计入）</div>`;
-  }else{
-    const rows=(tr.regionSummary||[]).filter(r=>!EXCLUDED_REGIONS.has(r.region));
-    html=`<div class="scroll"><table><thead><tr>
-      <th>区域</th><th>总门店数</th><th>已提交门店</th><th>完成率</th><th>已提交次数</th><th>应完成</th><th>未完成</th><th>合格次数</th><th>不合格次数</th><th>合格门店</th></tr></thead><tbody>`;
-    if(rows.length===0) html+=`<tr><td colspan="10" style="color:var(--sub);text-align:center;padding:16px">本周期暂无区域数据</td></tr>`;
-    rows.forEach(r=>{
-      html+=`<tr><td class="l">${r.region}</td><td><b>${r.totalStores}</b></td><td>${r.submittedStores}</td>
-        <td>${pill(pct(r.completionRate),rateCls(r.completionRate))}</td>
-        <td>${r.completed}</td><td>${r.should}</td><td>${r.unfinished}</td>
-        <td>${r.hg}</td><td>${r.bhg}</td><td>${r.passStores}</td></tr>`;
-    });
-    html+=`</tbody></table></div><div class="note">培训组区域汇总（不含已隐藏区域）</div>`;
-  }
-  wrap.innerHTML=html;
-}
 function renderSelf(s, showCmp){
   const cur = selfNode();
   const k=cur.kpi;
@@ -1481,11 +1403,6 @@ function render(){
     ${exportBarHTML("cg")}
   </div>`;
 
-  const trainingHtml=`<div class="panel" id="trainingPanel">
-    <h2><span class="tag" style="background:#7c3aed;color:#fff">培训组</span>培训组 · 门店自检 <span class="desc">独立口径（报告/完成率按培训组 organizeId 隔离，不与加盟营运组混算）；点击标题展开/收起</span></h2>
-    <div id="trainingBody"></div>
-  </div>`;
-
   const riskHtml=`<div class="panel">
     <h2><span class="tag risk">板块三</span>风险管控与重点品项 <span class="desc">红线/高/中 风险分级 ｜ 效期/三文鱼/鲷鱼 进度对比</span></h2>
     <div id="riskKpi"></div>
@@ -1507,7 +1424,7 @@ function render(){
   </div>`;
 
   document.getElementById("content").className="";
-  document.getElementById("content").innerHTML=selfHtml+rbHtml+cgHtml+trainingHtml+riskHtml;
+  document.getElementById("content").innerHTML=selfHtml+rbHtml+cgHtml+riskHtml;
 
   document.getElementById("selfKpi").innerHTML=renderSelf(d.self, showCmp);
   document.getElementById("selfRegion").innerHTML=regionTableHTML("self", selfCur.regionSummary);
@@ -1559,30 +1476,6 @@ function render(){
   renderRedBlack(d, selfCur);
   renderRisk(d);
   renderSelfRisk(d);
-
-  // 培训组独立板块（默认展开；点标题折叠/展开）
-  renderTraining();
-  document.querySelectorAll("#trainingTabs .tab[data-t]").forEach(t=>{
-    t.onclick=()=>{
-      document.querySelectorAll("#trainingTabs .tab").forEach(x=>x.classList.remove("on"));
-      t.classList.add("on");
-      paintTrainingTable(t.dataset.t);
-    };
-  });
-  const tp=document.querySelector("#trainingPanel h2");
-  if(tp){
-    tp.style.cursor="pointer";
-    tp.title="点击折叠/展开培训组数据";
-    tp.onclick=()=>{
-      const b=document.getElementById("trainingBody");
-      if(!b) return;
-      const hidden=b.style.display==="none";
-      b.style.display=hidden?"":"none";
-      tp.querySelector(".desc").textContent=hidden
-        ?"独立口径（报告/完成率按培训组 organizeId 隔离，不与加盟营运组混算）；点击标题展开/收起"
-        :"已收起 · 点击标题展开培训组数据";
-    };
-  }
 
   paintSelfTable("stores");
   const undoShareBtn=document.getElementById("undoShareBtn");
