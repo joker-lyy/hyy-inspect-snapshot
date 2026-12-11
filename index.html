@@ -188,7 +188,7 @@
 </div>
 
 <script>
-let DATA=null, PERIOD="week", REGION="全部", SELF_SUB="all", SELF_VIEW="daily", WEEKLY_TAB="stores";
+let DATA=null, PERIOD="week", REGION="全部", SELF_SUB="all", SELF_VIEW="daily", WEEKLY_TAB="stores", SELF_TAB="stores";
 let BACKEND=true;            // 自动探测：本机 Flask 为 true，云端静态快照为 false
 let STATIC_NOTE="";          // 静态快照模式下的提示
 let userChosePeriod=false;   // 用户是否手动点选过周期（用于抑制自动兜底）
@@ -619,10 +619,10 @@ function renderSelfTables(s){
   const cur = selfNode();
   // 徽章跟随区域筛选，与下方表格行数保持一致
   const tabs=`<div class="tabs" id="selfTabs">
-    <div class="tab on" data-t="stores">已提交门店<span class="badge">${filterByRegion(cur.storeRows).length}</span></div>
-    <div class="tab" data-t="pass" id="selfPassTab" title="查看自检合格门店明细">✅ 合格门店<span class="badge">${filterByRegion(cur.passRows||[]).length}</span></div>
-    <div class="tab" data-t="done">整改完成数据<span class="badge">${filterByRegion(cur.rectDoneRows).length}</span></div>
-    <div class="tab" data-t="undo">未完成数据<span class="badge">${filterByRegion(cur.unfinishedRows).length}</span></div>
+    <div class="tab ${SELF_TAB==="stores"?"on":""}" data-t="stores">已提交门店<span class="badge">${filterByRegion(cur.storeRows).length}</span></div>
+    <div class="tab ${SELF_TAB==="pass"?"on":""}" data-t="pass" id="selfPassTab" title="查看自检合格门店明细">✅ 合格门店<span class="badge">${filterByRegion(cur.passRows||[]).length}</span></div>
+    <div class="tab ${SELF_TAB==="done"?"on":""}" data-t="done">整改完成数据<span class="badge">${filterByRegion(cur.rectDoneRows).length}</span></div>
+    <div class="tab ${SELF_TAB==="undo"?"on":""}" data-t="undo">未完成数据<span class="badge">${filterByRegion(cur.unfinishedRows).length}</span></div>
     <div class="tab" id="undoShareBtn" title="生成「未完成」门店清单图片，可直接发到微信群" style="margin-left:auto;background:#fff1f0;border-color:#ffa39e;color:#cf1322;font-weight:600">🖼️ 分享未完成(图)</div>
   </div>`;
   return tabs+`<div id="selfTableWrap"></div>`;
@@ -1477,14 +1477,15 @@ function render(){
   renderRisk(d);
   renderSelfRisk(d);
 
-  paintSelfTable("stores");
+  paintSelfTable(SELF_TAB||"stores");
   const undoShareBtn=document.getElementById("undoShareBtn");
   if(undoShareBtn) undoShareBtn.onclick=shareUnfinished;
   document.querySelectorAll("#selfTabs .tab[data-t]").forEach(t=>{
     t.onclick=()=>{
       document.querySelectorAll("#selfTabs .tab").forEach(x=>x.classList.remove("on"));
       t.classList.add("on");
-      paintSelfTable(t.dataset.t);
+      SELF_TAB=t.dataset.t;
+      paintSelfTable(SELF_TAB);
     };
   });
   document.querySelectorAll("#selfTypeTabs .tab").forEach(t=>{
@@ -1727,9 +1728,11 @@ window.__SNAP__ = null;
     document.querySelectorAll("#periodSeg button").forEach(x=>x.classList.toggle("on", x.dataset.p===PERIOD));
   }
   // URL 直达板块一子页签：/?self=weekly（周检）｜ /?self=open / ?self=close（开店/打烊）
+  // /?self=pass 直达「✅ 合格门店」（同一链接内页签，不是独立页面）
   const sv=q.get("self");
-  if(sv==="weekly"){ SELF_VIEW="weekly"; }
+  if(sv==="weekly"){ SELF_VIEW="weekly"; SELF_TAB="stores"; }
   else if(sv==="open"||sv==="close"){ SELF_VIEW="daily"; SELF_SUB=sv; }
+  else if(sv==="pass"){ SELF_VIEW="daily"; SELF_SUB="all"; SELF_TAB="pass"; }
   load();
 })();
 </script>
