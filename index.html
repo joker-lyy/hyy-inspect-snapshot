@@ -552,6 +552,52 @@ function paintWeeklyTable(t){
 }
 
 // 导出条
+// 同一问题常发生 + 一直未整改（自检需整改单据的问题项明细，report/info 拉取）
+function selfRepeatNode(){
+  const base = DATA.custom ? (DATA.self||{}).current : selfBaseNode();
+  return base || {};
+}
+function renderSelfRepeat(){
+  const node = selfRepeatNode();
+  const all = node.repeatRows || [];
+  const rows = filterByRegion(all).filter(r=>(parseInt(r.topCount,10)||0)>=2);
+  let html = `<div class="scroll"><table><thead><tr>
+    <th>门店</th><th>区域</th><th>门店编码</th><th>常发问题（最多次）</th><th>发生次数</th>
+    <th>问题种类</th><th>不合格总次数</th><th>未整改单</th></tr></thead><tbody>`;
+  if(!rows.length){
+    html += `<tr><td colspan="8" style="color:var(--sub);text-align:center;padding:16px">${all.length?"本区域暂无重复问题门店（次数≥2）":"数据加载中或本周期暂无常发问题（需整改报告的问题项明细）"}</td></tr>`;
+  }
+  rows.forEach(r=>{
+    html += `<tr><td>${r.fullName||"—"}</td><td>${r.region||"—"}</td><td>${r.storeCode||"—"}</td>
+      <td style="text-align:left">${r.topTitle||"—"}</td>
+      <td><b style="color:#cf1322">${r.topCount||0}</b></td>
+      <td>${r.problemTypes||0}</td><td>${r.failTotal||0}</td>
+      <td>${r.unclosed>0?pill(r.unclosed,"r"):"0"}</td></tr>`;
+  });
+  html += `</tbody></table></div><div class="note">共 ${rows.length} 家门店存在同一问题重复发生（次数 ≥ 2 才上榜，按常发问题次数从高到低）${REGION!=="全部"?"（已按 "+REGION+" 筛选）":""}；统计口径 = 当期「需整改」报告里的不合格检查项，同一检查项每次出现计 1 次</div>`;
+  const wrap = document.getElementById("selfRepeatWrap");
+  if(wrap) wrap.innerHTML = html;
+}
+function renderSelfNeverRect(){
+  const node = selfRepeatNode();
+  const all = node.neverRectRows || [];
+  const rows = filterByRegion(all);
+  let html = `<div class="scroll"><table><thead><tr>
+    <th>门店</th><th>区域</th><th>门店编码</th><th>未整改单数</th><th>其中逾期</th><th>状态</th></tr></thead><tbody>`;
+  if(!rows.length){
+    html += `<tr><td colspan="6" style="color:var(--sub);text-align:center;padding:16px">${all.length?"本区域暂无一直未整改门店":"数据加载中或本周期暂无未整改记录 🎉"}</td></tr>`;
+  }
+  rows.forEach(r=>{
+    html += `<tr><td>${r.fullName||"—"}</td><td>${r.region||"—"}</td><td>${r.storeCode||"—"}</td>
+      <td><b style="color:#cf1322">${r.unclosed||0}</b></td>
+      <td>${r.expired>0?pill(r.expired,"r"):"0"}</td>
+      <td>${pill(r.expired>0?"逾期未整改":"整改中", r.expired>0?"r":"y")}</td></tr>`;
+  });
+  html += `</tbody></table></div><div class="note">共 ${rows.length} 家门店需整改单据全部未完成（按未整改单数从高到低）${REGION!=="全部"?"（已按 "+REGION+" 筛选）":""}；未点评报告不计需整改；「逾期」= 已过慧运营整改期限仍未完成</div>`;
+  const wrap = document.getElementById("selfNeverRectWrap");
+  if(wrap) wrap.innerHTML = html;
+}
+
 function exportBarHTML(boardKey){
   const dsOpts = boardKey==="self"
     ? `<option value="self_stores">已提交门店明细(全部)</option>`
@@ -567,6 +613,8 @@ function exportBarHTML(boardKey){
       + `<option value="weekly_unsubmitted">未提交周检门店清单</option>`
       + `<option value="weekly_done">整改完成明细</option>`
       + `<option value="weekly_undo">未完成整改明细</option>`
+      + `<option value="self_repeat">常发问题门店</option>`
+      + `<option value="self_never_rect">一直未整改门店</option>`
     : `<option value="cg_stores">巡检门店明细</option><option value="cg_qsc">QSC问题项</option>`;
   const periodOpts = PERIOD_OPTS;
   return `<div class="toolbar">
@@ -1374,6 +1422,10 @@ function render(){
       <span class="spacer"></span>
     </div>
     <div class="note">* 自检风险口径：红线 = 自检逾期整改 / 自检不合格；高 = 自检整改中；中 = 自检含不合格项 / 自检提交率&lt;80%。（与板块三巡检风险区分，本名单仅看自检信号）</div>
+    <div class="section-title risk" style="margin-top:22px">🔁 同一问题常发生门店 <span class="desc">按「需整改」报告的问题项重复次数降序，只列存在重复问题的门店</span></div>
+    <div id="selfRepeatWrap"></div>
+    <div class="section-title risk" style="margin-top:18px">⏳ 门店一直未整改 <span class="desc">当前所有需整改单据均未完成整改的门店</span></div>
+    <div id="selfNeverRectWrap"></div>
     <div id="selfTabsWrap" style="margin-top:16px"></div>
     ${exportBarHTML("self")}
     </div>
@@ -1485,6 +1537,8 @@ function render(){
   renderSelfRisk(d);
 
   paintSelfTable(SELF_TAB||"stores");
+  renderSelfRepeat();
+  renderSelfNeverRect();
   const undoShareBtn=document.getElementById("undoShareBtn");
   if(undoShareBtn) undoShareBtn.onclick=shareUnfinished;
   document.querySelectorAll("#selfTabs .tab[data-t]").forEach(t=>{
