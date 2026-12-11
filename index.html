@@ -574,7 +574,7 @@ function renderSelfRepeat(){
       <td>${r.problemTypes||0}</td><td>${r.failTotal||0}</td>
       <td>${r.unclosed>0?pill(r.unclosed,"r"):"0"}</td></tr>`;
   });
-  html += `</tbody></table></div><div class="note">共 ${rows.length} 家门店存在同一问题重复发生（次数 ≥ 2 才上榜，按常发问题次数从高到低）${REGION!=="全部"?"（已按 "+REGION+" 筛选）":""}；统计口径 = 当期「需整改」报告里的不合格检查项，同一检查项每次出现计 1 次</div>`;
+  html += `</tbody></table></div><div class="note">共 ${rows.length} 家门店存在同一问题重复发生（次数 ≥ 2 才上榜，按常发问题次数从高到低）${REGION!=="全部"?"（已按 "+REGION+" 筛选）":""}；统计口径 = 当期「需整改」报告里的不合格检查项，同一检查项每次出现计 1 次；下方「门店一直未整改」另按<b>整改单口径</b>统计（含无明细的未关闭单），两表数字不必一致</div>`;
   const wrap = document.getElementById("selfRepeatWrap");
   if(wrap) wrap.innerHTML = html;
 }
@@ -583,17 +583,19 @@ function renderSelfNeverRect(){
   const all = node.neverRectRows || [];
   const rows = filterByRegion(all);
   let html = `<div class="scroll"><table><thead><tr>
-    <th>门店</th><th>区域</th><th>门店编码</th><th>未整改单数</th><th>其中逾期</th><th>状态</th></tr></thead><tbody>`;
+    <th>门店</th><th>区域</th><th>门店编码</th><th>未整改单数</th><th>未完成率</th><th>其中逾期</th><th>状态</th></tr></thead><tbody>`;
   if(!rows.length){
-    html += `<tr><td colspan="6" style="color:var(--sub);text-align:center;padding:16px">${all.length?"本区域暂无一直未整改门店":"数据加载中或本周期暂无未整改记录 🎉"}</td></tr>`;
+    html += `<tr><td colspan="7" style="color:var(--sub);text-align:center;padding:16px">${all.length?"本区域暂无一直未整改门店":"数据加载中或本周期暂无未整改记录 🎉"}</td></tr>`;
   }
   rows.forEach(r=>{
+    const expPct=(r.unclosed>0&&r.expired!=null)?(r.expired/r.unclosed*100):0;
     html += `<tr><td>${r.fullName||"—"}</td><td>${r.region||"—"}</td><td>${r.storeCode||"—"}</td>
       <td><b style="color:#cf1322">${r.unclosed||0}</b></td>
+      <td>${pill(pct(expPct),rateCls(100-expPct))}</td>
       <td>${r.expired>0?pill(r.expired,"r"):"0"}</td>
       <td>${pill(r.expired>0?"逾期未整改":"整改中", r.expired>0?"r":"y")}</td></tr>`;
   });
-  html += `</tbody></table></div><div class="note">共 ${rows.length} 家门店需整改单据全部未完成（按未整改单数从高到低）${REGION!=="全部"?"（已按 "+REGION+" 筛选）":""}；未点评报告不计需整改；「逾期」= 已过慧运营整改期限仍未完成</div>`;
+  html += `</tbody></table></div><div class="note">共 ${rows.length} 家门店需整改单据未完成（按未整改单数从高到低）${REGION!=="全部"?"（已按 "+REGION+" 筛选）":""}；未点评报告不计需整改；「其中逾期」= 已过慧运营整改期限仍未完成的单数；「未完成率」= 其中逾期 ÷ 未整改单数，点表头可核对每家逾期占比</div>`;
   const wrap = document.getElementById("selfNeverRectWrap");
   if(wrap) wrap.innerHTML = html;
 }
