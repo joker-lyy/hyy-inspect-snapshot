@@ -499,17 +499,17 @@ function paintWeeklyTable(t){
   const cur = weeklyNode();
   let html="";
   if(t==="stores"){
-    const rows = filterByRegion((cur.storeRows||[]).filter(r=>r.completed>0));
+    const rows = sortByAvgScore(filterByRegion((cur.storeRows||[]).filter(r=>r.completed>0)));
     html = `<div class="scroll"><table><thead><tr>
       <th>门店</th><th>区域</th><th>门店编码</th><th>已提交</th><th>应完成</th><th>未完成</th>
-      <th>完成率</th><th>合格</th><th>不合格</th><th>店均评分</th></tr></thead><tbody>`;
+      <th>完成率</th><th>合格</th><th>不合格</th><th>店均评分 ↓</th></tr></thead><tbody>`;
     rows.forEach(r=>{
       html += `<tr><td>${r.fullName}</td><td>${r.region}</td><td>${r.storeCode}</td><td>${r.completed}</td>
         <td>${r.should}</td><td>${r.unfinished}</td>
         <td>${pill(pct(r.completionRate),rateCls(r.completionRate))}</td>
         <td>${r.hg}</td><td>${r.bhg}</td><td>${r.dppjf}</td></tr>`;
     });
-    html += `</tbody></table></div><div class="note">共 ${rows.length} 家已提交周检${REGION!=="全部"?"（已按 "+REGION+" 筛选）":""}</div>`;
+    html += `</tbody></table></div><div class="note">共 ${rows.length} 家已提交周检 · 按<b>店均评分从高到低</b>排序${REGION!=="全部"?"（已按 "+REGION+" 筛选）":""}</div>`;
   }else if(t==="unsubmitted"){
     const rows = filterByRegion(cur.unsubmittedRows||[]);
     html = `<div class="scroll"><table><thead><tr>
@@ -631,14 +631,21 @@ function filterByRegion(rows){
   if(REGION==="全部") return rows;
   return rows.filter(r=>r.region===REGION);
 }
+// 店均评分降序：数值大的在前；无分/0 沉底，同分按门店名
+function sortByAvgScore(rows){
+  return [...rows].sort((a,b)=>{
+    const av=parseFloat(a.dppjf)||0, bv=parseFloat(b.dppjf)||0;
+    return (bv-av) || String(a.fullName||"").localeCompare(String(b.fullName||""));
+  });
+}
 function paintSelfTable(t){
   const cur = selfNode();
   let html="";
   if(t==="stores"){
-    const rows=filterByRegion(cur.storeRows);
+    const rows=sortByAvgScore(filterByRegion(cur.storeRows));
     html=`<div class="scroll"><table><thead><tr>
       <th>门店</th><th>区域</th><th>门店编码</th><th>已提交</th><th>应完成</th><th>未完成</th>
-      <th>完成率</th><th>合格</th><th>不合格</th><th>店均评分</th></tr></thead><tbody>`;
+      <th>完成率</th><th>合格</th><th>不合格</th><th>店均评分 ↓</th></tr></thead><tbody>`;
     rows.forEach(r=>{
       html+=`<tr><td>${r.fullName}</td><td>${r.region}</td><td>${r.storeCode}</td><td>${r.completed}</td>
         <td>${r.should}</td><td>${r.unfinished}</td>
@@ -646,12 +653,12 @@ function paintSelfTable(t){
         <td>${r.hg}</td><td>${r.bhg}</td><td>${r.dppjf}</td></tr>`;
     });
     const typeLabel=SELF_SUB==="open"?"开店提交":(SELF_SUB==="close"?"打烊提交":"每日自检提交(开店+打烊合并)");
-    html+=`</tbody></table></div><div class="note">共 ${rows.length} 家门店 · ${typeLabel}${REGION!=="全部"?"（已按 "+REGION+" 筛选）":""}</div>`;
+    html+=`</tbody></table></div><div class="note">共 ${rows.length} 家门店 · ${typeLabel} · 按<b>店均评分从高到低</b>排序${REGION!=="全部"?"（已按 "+REGION+" 筛选）":""}</div>`;
   }else if(t==="pass"){
-    const rows=filterByRegion(cur.passRows||[]);
+    const rows=sortByAvgScore(filterByRegion(cur.passRows||[]));
     html=`<div class="scroll"><table><thead><tr>
       <th>门店</th><th>区域</th><th>门店编码</th><th>已提交</th><th>应完成</th>
-      <th>完成率</th><th>合格次数</th><th>不合格次数</th><th>店均评分</th></tr></thead><tbody>`;
+      <th>完成率</th><th>合格次数</th><th>不合格次数</th><th>店均评分 ↓</th></tr></thead><tbody>`;
     if(rows.length===0) html+=`<tr><td colspan="9" style="color:var(--sub);text-align:center;padding:16px">本筛选暂无合格门店</td></tr>`;
     rows.forEach(r=>{
       html+=`<tr><td>${r.fullName}</td><td>${r.region}</td><td>${r.storeCode}</td><td>${r.completed}</td>
@@ -659,7 +666,7 @@ function paintSelfTable(t){
         <td>${pill(pct(r.completionRate),rateCls(r.completionRate))}</td>
         <td><b style="color:#16a34a">${r.hg}</b></td><td>${r.bhg}</td><td>${r.dppjf}</td></tr>`;
     });
-    html+=`</tbody></table></div><div class="note">共 ${rows.length} 家合格门店（已点评合格次数 &gt; 0 且无不合格次数；未点评门店不计入）${REGION!=="全部"?"（已按 "+REGION+" 筛选）":""}；<b>点此</b>可看不合格明细：切换「已提交门店」页签按「不合格」列排序对比</div>`;
+    html+=`</tbody></table></div><div class="note">共 ${rows.length} 家合格门店（已点评合格次数 &gt; 0 且无不合格次数；未点评门店不计入）· 按<b>店均评分从高到低</b>排序${REGION!=="全部"?"（已按 "+REGION+" 筛选）":""}；<b>点此</b>可看不合格明细：切换「已提交门店」页签按「不合格」列排序对比</div>`;
   }else if(t==="done"){
     const rows=filterByRegion(cur.rectDoneRows);
     html=`<div class="scroll"><table><thead><tr>
@@ -1372,7 +1379,7 @@ function render(){
     </div>
     <div id="selfWeeklyBody" style="${isWeekly?"":"display:none"}">
       <div class="section-title" style="color:#0284c7">📅 周检（每周自检） · 本周新上线 <span class="desc">完成率 → 整改 → 闭环</span></div>
-      <div class="note">* 周检完成率 = 已提交周检的门店数 / 全部有效门店数；分母为全部有效门店（新计划要求所有门店每周自检一次）。数据随顶部时间段联动，仅统计加盟营运组门店。</div>
+      <div class="note">* 周检完成率 = 已提交周检的门店数 / 全部有效门店数；分母为全部有效门店（新计划要求所有门店每周自检一次，含培训组）。数据随顶部时间段联动。</div>
       <div id="weeklyKpi"></div>
       <div class="section-title" style="margin-top:16px">区域下钻（完成率 → 整改 → 闭环）</div>
       <div id="weeklyRegion"></div>
@@ -1729,10 +1736,14 @@ window.__SNAP__ = null;
   }
   // URL 直达板块一子页签：/?self=weekly（周检）｜ /?self=open / ?self=close（开店/打烊）
   // /?self=pass 直达「✅ 合格门店」（同一链接内页签，不是独立页面）
+  // 本地链接（127.0.0.1/localhost）默认直接落到合格门店，方便点开即看
   const sv=q.get("self");
   if(sv==="weekly"){ SELF_VIEW="weekly"; SELF_TAB="stores"; }
   else if(sv==="open"||sv==="close"){ SELF_VIEW="daily"; SELF_SUB=sv; }
   else if(sv==="pass"){ SELF_VIEW="daily"; SELF_SUB="all"; SELF_TAB="pass"; }
+  else if(!sv && /^(localhost|127\.0\.0\.1)$/i.test(location.hostname)){
+    SELF_VIEW="daily"; SELF_SUB="all"; SELF_TAB="pass";
+  }
   load();
 })();
 </script>
