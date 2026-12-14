@@ -565,7 +565,7 @@ function paintWeeklyTable(t){
       const ip=r.isPassString||"";
       const ipType=ip.indexOf("不合格")>=0?"r":(ip.indexOf("有不合格")>=0?"y":"g");
       html += `<tr><td>${r.fullName}</td><td>${r.region}</td><td>${r.reportDate}</td><td>${r.templateName}</td>
-        <td>${pill(ip,ipType)}</td><td>${r.expiredStatus==="逾期"?pill("逾期","r"):pill("正常","g")}</td>
+        <td>${pill(ip,ipType)}</td><td>${pill("正常","g")}</td>
         <td>${r.realCorrected?r.realCorrected.slice(0,10):"—"}</td></tr>`;
     });
     html += `</tbody></table></div><div class="note">共 ${rows.length} 条整改完成记录${REGION!=="全部"?"（已按 "+REGION+" 筛选）":""}；同一门店多条报告会分行显示</div>`;
@@ -968,7 +968,7 @@ function paintCgTable(t){
     if(!rows.length) html+=`<tr><td colspan="7" style="color:var(--sub);text-align:center;padding:16px">本筛选无整改完成记录</td></tr>`;
     rows.forEach(r=>{
       const ip=r.isPassString||"", ipType=ip.indexOf("不合格")>=0?"r":(ip.indexOf("有不合格")>=0?"y":"g");
-      const ov=r.isExpiredCorrect===true;
+      const ov=false; // 2026-12-14 方案A：已整改完成的不标逾期
       html+=`<tr><td>${r.fullName}</td><td>${r.region}</td><td>${r.reportDate||"—"}</td><td>${r.templateName||"—"}</td>
         <td>${pill(ip,ipType)}</td><td>${r.realCorrected?String(r.realCorrected).slice(0,10):"—"}</td>
         <td>${pill(ov?"逾期":"正常",ov?"r":"g")}</td></tr>`;
