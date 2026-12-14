@@ -347,10 +347,19 @@ function rankListHTML(summary, metric){
 
 // 自检合格份数排行（2026-12-14）：按区域聚合 storeRows 的已点评合格次数 hg 降序。
 // regionSummary 不带 hg/bhg，故从 storeRows 聚合；隐藏区域（直营组/伍雅晴/开业督导）不参与排行。
-function selfRankHgHTML(summary, storeRows){
+// 2026-12-14 补充：支持 open/close 子计划（开店/打烊）单独排行，传 sub="open"|"close"。
+function selfRankHgHTML(summary, storeRows, sub){
+  let rows=storeRows||[];
+  if(sub==="open"||sub==="close"){
+    // 取当前 PERIOD 对应节点的 open/close 子节点 storeRows（含区域下钻口径）
+    const base=(PERIOD==="lastweek")?((DATA.self.week||{}).last||{})
+              :(PERIOD==="week"?((DATA.self.week||{}).this||{}):(DATA.self.current||{}));
+    rows=((base[sub])||{}).storeRows||[];
+    summary=((base[sub])||{}).regionSummary||summary;
+  }
   if(!summary||!summary.length) return '<div class="note">本周期暂无区域数据</div>';
   const agg={};
-  (storeRows||[]).forEach(r=>{
+  rows.forEach(r=>{
     const rg=r.region||"未分类";
     if(EXCLUDED_REGIONS.has(rg)) return;
     const a=agg[rg]||(agg[rg]={hg:0,bhg:0});
@@ -1487,6 +1496,10 @@ function render(){
       <div class="rankwrap"><div class="ranktitle">整改率排行</div><div id="selfRankRect"></div></div>
     </div>
     <div class="grid2" style="margin-top:14px">
+      <div class="rankwrap"><div class="ranktitle">开店自检合格份数排行 <span class="desc">按开店已点评合格次数（hg）降序</span></div><div id="selfRankHgOpen"></div></div>
+      <div class="rankwrap"><div class="ranktitle">打烊自检合格份数排行 <span class="desc">按打烊已点评合格次数（hg）降序</span></div><div id="selfRankHgClose"></div></div>
+    </div>
+    <div class="grid2" style="margin-top:14px">
       <div class="rankwrap"><div class="ranktitle">自检合格份数排行 <span class="desc">按已点评合格次数（hg）降序</span></div><div id="selfRankHg"></div></div>
       <div class="rankwrap"><div class="ranktitle">自检整改单 · 未完成区域排名 <span class="desc">按未完成整改单数降序，含整改率分数</span></div><div id="selfRankUndone"></div></div>
     </div>
@@ -1580,6 +1593,8 @@ function render(){
   document.getElementById("selfRankComp").innerHTML=rankListHTML(selfCur.regionSummary, "completionRate");
   document.getElementById("selfRankRect").innerHTML=rankListHTML(selfCur.regionSummary, "rectRate");
   document.getElementById("selfRankHg").innerHTML=selfRankHgHTML(selfCur.regionSummary, selfCur.storeRows);
+  document.getElementById("selfRankHgOpen").innerHTML=selfRankHgHTML(selfCur.regionSummary, selfCur.storeRows, "open");
+  document.getElementById("selfRankHgClose").innerHTML=selfRankHgHTML(selfCur.regionSummary, selfCur.storeRows, "close");
   document.getElementById("selfRankUndone").innerHTML=undoneRankHTML(selfCur.regionSummary);
   if(hasCmp){
     if(PERIOD==="lastweek"){
