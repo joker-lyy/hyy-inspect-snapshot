@@ -345,6 +345,35 @@ function rankListHTML(summary, metric){
   }).join("");
 }
 
+// 自检合格份数排行（2026-12-14）：按区域聚合 storeRows 的已点评合格次数 hg 降序。
+// regionSummary 不带 hg/bhg，故从 storeRows 聚合；隐藏区域（直营组/伍雅晴/开业督导）不参与排行。
+function selfRankHgHTML(summary, storeRows){
+  if(!summary||!summary.length) return '<div class="note">本周期暂无区域数据</div>';
+  const agg={};
+  (storeRows||[]).forEach(r=>{
+    const rg=r.region||"未分类";
+    if(EXCLUDED_REGIONS.has(rg)) return;
+    const a=agg[rg]||(agg[rg]={hg:0,bhg:0});
+    a.hg+=Number(r.hg||0); a.bhg+=Number(r.bhg||0);
+  });
+  const items=visibleRegions(summary)
+    .map(r=>({region:r.region, value:(agg[r.region]||{}).hg||0, bhg:(agg[r.region]||{}).bhg||0}))
+    .sort((a,b)=> b.value - a.value || String(a.region).localeCompare(String(b.region)));
+  if(!items.length) return '<div class="note">本周期暂无区域数据</div>';
+  const max=Math.max(...items.map(i=>i.value),1);
+  const medal=["gold","silver","bronze"];
+  return items.map((it,idx)=>{
+    const mc=idx<3?medal[idx]:"";
+    const w=it.value/max*100;
+    return `<div class="rankrow">
+      <span class="rankno ${mc}">${idx+1}</span>
+      <span class="rankname" title="${it.region}">${it.region}</span>
+      <span class="rankbar"><i style="width:${w.toFixed(1)}%"></i></span>
+      <span class="rankval">${it.value} 份</span>
+    </div>`;
+  }).join("");
+}
+
 // 区域周/月对比：把本期与上一期的 regionSummary 按区域 join，生成「本期/上期 + Δ」对比表
 function selfCmpNode(which){
   const seg=DATA.self[which];
@@ -1455,7 +1484,10 @@ function render(){
       <div class="rankwrap"><div class="ranktitle">完成率排行</div><div id="selfRankComp"></div></div>
       <div class="rankwrap"><div class="ranktitle">整改率排行</div><div id="selfRankRect"></div></div>
     </div>
-    <div class="rankwrap" style="margin-top:14px"><div class="ranktitle">自检整改单 · 未完成区域排名 <span class="desc">按未完成整改单数降序，含整改率分数</span></div><div id="selfRankUndone"></div></div>
+    <div class="grid2" style="margin-top:14px">
+      <div class="rankwrap"><div class="ranktitle">自检合格份数排行 <span class="desc">按已点评合格次数（hg）降序</span></div><div id="selfRankHg"></div></div>
+      <div class="rankwrap"><div class="ranktitle">自检整改单 · 未完成区域排名 <span class="desc">按未完成整改单数降序，含整改率分数</span></div><div id="selfRankUndone"></div></div>
+    </div>
     <div id="selfWeekCmpBlock"><div class="section-title" style="margin-top:20px" id="selfWeekCmpTitle">区域周对比（本周 vs 上周）</div>
     <div id="selfRegionWeekCmp"></div></div>
     <div id="selfMonthCmpBlock"><div class="section-title" style="margin-top:20px" id="selfMonthCmpTitle">区域月对比（本月 vs 上月）</div>
@@ -1545,6 +1577,7 @@ function render(){
   document.getElementById("selfRegion").innerHTML=regionTableHTML("self", selfCur.regionSummary);
   document.getElementById("selfRankComp").innerHTML=rankListHTML(selfCur.regionSummary, "completionRate");
   document.getElementById("selfRankRect").innerHTML=rankListHTML(selfCur.regionSummary, "rectRate");
+  document.getElementById("selfRankHg").innerHTML=selfRankHgHTML(selfCur.regionSummary, selfCur.storeRows);
   document.getElementById("selfRankUndone").innerHTML=undoneRankHTML(selfCur.regionSummary);
   if(hasCmp){
     if(PERIOD==="lastweek"){
