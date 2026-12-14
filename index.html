@@ -1275,6 +1275,51 @@ function renderRedBlack(d, selfCur){
     <div class="note">* 红榜/黑榜按【门店】自检合格率排序（开店+打烊合并统计）：门店合格率 = 已点评自检中合格次数 ÷ 已点评次数（督导尚未点评的门店不参与排名）；红榜并列时点评次数多者优先。风险门店为整体口径，与板块三自检风险一致（红线=逾期整改/不合格，高=整改中）。榜单随所选时间段/区域联动。</div>`;
 }
 
+// 常规巡检红黑榜：按【门店】巡检得分 TOP5 / 末位5 + 不合格/逾期整改门店（随时间段/区域联动）
+function renderCgRedBlack(d){
+  const wrap=document.getElementById("cgRbWrap"); if(!wrap) return;
+  const base=(PERIOD==="lastweek")?((d.cg.week||{}).last||{})
+            :(PERIOD==="week"?((d.cg.week||{}).this||{}):(d.cg.current||{}));
+  const rows=(base.storeRows||[]).filter(r=>REGION==="全部"||r.region===REGION);
+  // 同一门店多份巡检报告 → 聚合：得分取最低（问题优先暴露），不合格/逾期任一份命中即标记
+  const by={};
+  rows.forEach(r=>{
+    const sc=String(r.storeCode||r.fullName||"");
+    const v=parseFloat(r.score);
+    if(!sc||!isFinite(v)) return;
+    const o=by[sc]||(by[sc]={storeCode:sc,fullName:r.fullName||sc,region:r.region||"",
+                             score:v,n:0,fail:false,overdue:false,done:false,deadline:""});
+    o.n++;
+    if(v<o.score) o.score=v;
+    if(r.isPassString==="不合格") o.fail=true;
+    if(r.isExpiredCorrect===true) o.overdue=true;
+    if(r.changeStatus==="整改完成") o.done=true;
+    if(!o.deadline&&r.shouldCorrected) o.deadline=String(r.shouldCorrected).slice(0,10);
+  });
+  const stores=Object.values(by);
+  const medal=["🥇","🥈","🥉","🏅","🏅"];
+  const head=`<tr><th></th><th>门店</th><th>区域</th><th>巡检得分</th><th>报告份数</th><th>巡检结论</th><th>整改状态</th></tr>`;
+  const rankRow=(r,i)=>`<tr><td style="width:34px">${medal[i]||(i+1)}</td><td class="l"><b>${r.fullName}</b></td><td>${r.region||""}</td>
+    <td>${pill(r.score.toFixed(1),rateCls(r.score))}</td><td>${r.n}</td>
+    <td>${r.fail?pill("不合格","r"):pill("合格(有不合格项)","y")}</td>
+    <td>${r.overdue?pill("逾期整改","r"):(r.done?pill("已整改","g"):pill("整改中","y"))}</td></tr>`;
+  const red=[...stores].sort((a,b)=>(b.score-a.score)||(b.n-a.n)||String(a.fullName).localeCompare(String(b.fullName))).slice(0,5);
+  const black=[...stores].sort((a,b)=>(a.score-b.score)||(b.n-a.n)||String(a.fullName).localeCompare(String(b.fullName))).slice(0,5);
+  const tbl=(arr)=>arr.length?`<div class="rwrap"><table class="rtable"><thead>${head}</thead><tbody>${arr.map(rankRow).join("")}</tbody></table></div>`:'<div class="note">本周期暂无已点评的巡检数据</div>';
+  const risks=stores.filter(r=>r.fail||r.overdue).sort((a,b)=>(Number(b.overdue)-Number(a.overdue))||(a.score-b.score));
+  const riskHead=`<tr><th>门店</th><th>区域</th><th>巡检得分</th><th>问题</th><th>整改期限</th></tr>`;
+  const riskHtml=risks.length?`<div class="rwrap scroll-x"><table class="rtable"><thead>${riskHead}</thead><tbody>${risks.map(r=>`<tr>
+      <td class="l"><b>${r.fullName}</b></td><td>${r.region}</td><td>${pill(r.score.toFixed(1),rateCls(r.score))}</td>
+      <td class="l">${r.fail?pill("巡检不合格","r"):""} ${r.overdue?pill("逾期整改","r"):""}</td>
+      <td>${r.deadline||"—"}</td></tr>`).join("")}</tbody></table></div>`:'<div class="note">本周期无不合格/逾期整改门店 ✅</div>';
+  wrap.innerHTML=`<div class="grid2">
+      <div><div class="section-title" style="color:#b91c1c">🏆 红榜 · 门店巡检得分 TOP5</div>${tbl(red)}</div>
+      <div><div class="section-title" style="color:#334155">⚠️ 黑榜 · 门店巡检得分末位 5</div>${tbl(black)}</div>
+    </div>
+    <div class="section-title" style="margin-top:18px;color:#b91c1c">🚨 黑榜 · 不合格/逾期整改门店（优先跟进，共 ${risks.length} 家）</div>${riskHtml}
+    <div class="note">* 红榜/黑榜按【门店】巡检得分排序：同一门店多份报告取最低分（问题优先暴露），未点评/无得分不参与排名；红榜并列时报告份数多者优先。红线门店 = 巡检不合格或逾期整改，与板块三风险口径一致。榜单随所选时间段/区域联动。</div>`;
+}
+
 // 顶部整体对比 banner：门店自检 + 督导巡检 的整体（全部子计划）完成率/整改率/闭环率 环比
 function overallCmpHTML(d){
   // 自定义区间模式：后端已合并主缓存的日历周/月节点，同样展示周对比+月对比
@@ -1456,9 +1501,10 @@ function render(){
     <div id="rbWrap"></div>
   </div>`;
   const cgHtml=`<div class="panel">
-    <h2><span class="tag cg">板块二</span>常规巡检 · 整改率与对比 <span class="desc">整体四率 → 区域整改率 → 周对比 / 月对比（随时间段联动）</span></h2>
+    <h2><span class="tag cg">板块二</span>常规巡检 · 整改率与对比 <span class="desc">整体四率 → 区域整改率 → 红黑榜 → 周对比 / 月对比（随时间段联动）</span></h2>
     <div id="cgRectBoard"></div>
-    <div><div class="section-title cg">QSC Top10 问题项</div><div id="cgQsc"></div></div>
+    <div><div class="section-title cg" style="margin-top:20px">常规巡检红黑榜</div><div id="cgRbWrap"></div></div>
+    <div><div class="section-title cg" style="margin-top:20px">QSC Top10 问题项</div><div id="cgQsc"></div></div>
     <div class="section-title cg" style="margin-top:20px">巡检门店明细 <span class="desc">已提交 / 整改完成 / 未完成，随时间段与区域筛选联动</span></div>
     <div id="cgTabsWrap" style="margin-top:12px"></div>
     ${exportBarHTML("cg")}
@@ -1535,6 +1581,7 @@ function render(){
     };
   });
   renderRedBlack(d, selfCur);
+  renderCgRedBlack(d);
   renderRisk(d);
   renderSelfRisk(d);
 
