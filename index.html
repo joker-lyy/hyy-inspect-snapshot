@@ -898,6 +898,13 @@ function cgNode(){
   if(PERIOD==="week") return wk.this||{};
   return c.current||{};
 }
+// 常规巡检红黑榜节点：与 cgNode 同口径，但本周数据不足时回退到本月累计（cg.current），避免榜单为空
+function cgRbNode(){
+  const n=cgNode();
+  const rows=n.storeRows||[];
+  if(rows.length>=5) return n;
+  return (DATA.cg||{}).current||n;
+}
 function paintCgTable(t){
   const rows0=cgNode().storeRows||[];
   let rows;
@@ -1275,11 +1282,10 @@ function renderRedBlack(d, selfCur){
     <div class="note">* 红榜/黑榜按【门店】自检合格率排序（开店+打烊合并统计）：门店合格率 = 已点评自检中合格次数 ÷ 已点评次数（督导尚未点评的门店不参与排名）；红榜并列时点评次数多者优先。风险门店为整体口径，与板块三自检风险一致（红线=逾期整改/不合格，高=整改中）。榜单随所选时间段/区域联动。</div>`;
 }
 
-// 常规巡检红黑榜：按【门店】巡检得分 TOP5 / 末位5 + 不合格/逾期整改门店（随时间段/区域联动）
+// 常规巡检红黑榜：按【门店】巡检得分 TOP5 / 80分以下 + 不合格/逾期整改门店（随时间段/区域联动）
 function renderCgRedBlack(d){
   const wrap=document.getElementById("cgRbWrap"); if(!wrap) return;
-  const base=(PERIOD==="lastweek")?((d.cg.week||{}).last||{})
-            :(PERIOD==="week"?((d.cg.week||{}).this||{}):(d.cg.current||{}));
+  const base=cgRbNode();
   const rows=(base.storeRows||[]).filter(r=>REGION==="全部"||r.region===REGION);
   // 同一门店多份巡检报告 → 聚合：得分取最低（问题优先暴露），不合格/逾期任一份命中即标记
   const by={};
