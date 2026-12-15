@@ -371,8 +371,8 @@ function selfRankHgHTML(summary, storeRows, sub){
   });
   const items=visibleRegions(summary)
     .map(r=>{const a=agg[r.region]||{};const v=a.hg||0, s=a.sub||0;return {region:r.region, value:v, bhg:a.bhg||0, sub:s, rate:s>0?v/s:0};})
-    // 排序只看合格份数(hg)降序；同份数再比合格率高的在前，最后提交少的在前（提交多却0合格的排后面），绝不按提交份数降序
-    .sort((a,b)=> b.value - a.value || b.rate - a.rate || a.sub - b.sub || String(a.region).localeCompare(String(b.region)));
+    // 排序按合格率(合格/提交)降序；同合格率再按合格份数多的在前，最后提交少的在前，绝不按提交份数降序
+    .sort((a,b)=> b.rate - a.rate || b.value - a.value || a.sub - b.sub || String(a.region).localeCompare(String(b.region)));
   if(!items.length) return '<div class="note">本周期暂无区域数据</div>';
   const maxSub=Math.max(...items.map(i=>i.sub||0),1);
   const medal=["gold","silver","bronze"];
@@ -1504,8 +1504,8 @@ function render(){
       <div class="rankwrap"><div class="ranktitle">整改率排行</div><div id="selfRankRect"></div></div>
     </div>
     <div class="grid2" style="margin-top:14px">
-      <div class="rankwrap"><div class="ranktitle">开店自检合格份数排行 <span class="desc">柱长=提交份数，深色=合格份数 · 按合格份数降序</span></div><div id="selfRankHgOpen"></div></div>
-      <div class="rankwrap"><div class="ranktitle">打烊自检合格份数排行 <span class="desc">柱长=提交份数，深色=合格份数 · 按合格份数降序</span></div><div id="selfRankHgClose"></div></div>
+      <div class="rankwrap"><div class="ranktitle">开店自检合格份数排行 <span class="desc">柱长=提交份数，深色=合格份数 · 按合格率降序</span></div><div id="selfRankHgOpen"></div></div>
+      <div class="rankwrap"><div class="ranktitle">打烊自检合格份数排行 <span class="desc">柱长=提交份数，深色=合格份数 · 按合格率降序</span></div><div id="selfRankHgClose"></div></div>
     </div>
     <div class="grid2" style="margin-top:14px">
       <div class="rankwrap"><div class="ranktitle">自检整改单 · 未完成区域排名 <span class="desc">按未完成整改单数降序，含整改率分数</span></div><div id="selfRankUndone"></div></div>
