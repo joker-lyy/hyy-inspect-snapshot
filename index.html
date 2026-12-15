@@ -370,8 +370,9 @@ function selfRankHgHTML(summary, storeRows, sub){
     if(Number(r.completed||0)>0) a.sub+=Number(r.completed||0);
   });
   const items=visibleRegions(summary)
-    .map(r=>({region:r.region, value:(agg[r.region]||{}).hg||0, bhg:(agg[r.region]||{}).bhg||0, sub:(agg[r.region]||{}).sub||0}))
-    .sort((a,b)=> b.value - a.value || String(a.region).localeCompare(String(b.region)));
+    .map(r=>{const a=agg[r.region]||{};const v=a.hg||0, s=a.sub||0;return {region:r.region, value:v, bhg:a.bhg||0, sub:s, rate:s>0?v/s:0};})
+    // 排序只看合格份数(hg)降序；同份数再比合格率高的在前，最后提交少的在前（提交多却0合格的排后面），绝不按提交份数降序
+    .sort((a,b)=> b.value - a.value || b.rate - a.rate || a.sub - b.sub || String(a.region).localeCompare(String(b.region)));
   if(!items.length) return '<div class="note">本周期暂无区域数据</div>';
   const maxSub=Math.max(...items.map(i=>i.sub||0),1);
   const medal=["gold","silver","bronze"];
