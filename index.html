@@ -1507,7 +1507,6 @@ function render(){
       <div class="rankwrap"><div class="ranktitle">打烊自检合格份数排行 <span class="desc">柱长=提交份数，深色=合格份数 · 按合格份数降序</span></div><div id="selfRankHgClose"></div></div>
     </div>
     <div class="grid2" style="margin-top:14px">
-      <div class="rankwrap"><div class="ranktitle">自检合格份数排行 <span class="desc">柱长=提交份数，深色=合格份数 · 按合格份数降序</span></div><div id="selfRankHg"></div></div>
       <div class="rankwrap"><div class="ranktitle">自检整改单 · 未完成区域排名 <span class="desc">按未完成整改单数降序，含整改率分数</span></div><div id="selfRankUndone"></div></div>
     </div>
     <div id="selfWeekCmpBlock"><div class="section-title" style="margin-top:20px" id="selfWeekCmpTitle">区域周对比（本周 vs 上周）</div>
@@ -1599,7 +1598,6 @@ function render(){
   document.getElementById("selfRegion").innerHTML=regionTableHTML("self", selfCur.regionSummary);
   document.getElementById("selfRankComp").innerHTML=rankListHTML(selfCur.regionSummary, "completionRate");
   document.getElementById("selfRankRect").innerHTML=rankListHTML(selfCur.regionSummary, "rectRate");
-  document.getElementById("selfRankHg").innerHTML=selfRankHgHTML(selfCur.regionSummary, selfCur.storeRows);
   document.getElementById("selfRankHgOpen").innerHTML=selfRankHgHTML(selfCur.regionSummary, selfCur.storeRows, "open");
   document.getElementById("selfRankHgClose").innerHTML=selfRankHgHTML(selfCur.regionSummary, selfCur.storeRows, "close");
   document.getElementById("selfRankUndone").innerHTML=undoneRankHTML(selfCur.regionSummary);
