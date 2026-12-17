@@ -352,7 +352,7 @@ function rankListHTML(summary, metric){
   }).join("");
 }
 
-// 自检合格份数排行（2026-12-14）：按区域聚合 storeRows 的已点评合格次数 hg 降序。
+// 自检合格份数排行：按区域聚合 storeRows；合格仅统计全项合格，含不合格项也计不合格。
 // regionSummary 不带 hg/bhg，故从 storeRows 聚合；隐藏区域（直营组/伍雅晴/开业督导）不参与排行。
 // 2026-12-14 补充：支持 open/close 子计划（开店/打烊）单独排行，传 sub="open"|"close"。
 function selfRankHgHTML(summary, storeRows, sub){
@@ -390,7 +390,7 @@ function selfRankHgHTML(summary, storeRows, sub){
       <span class="rankno ${mc}">${idx+1}</span>
       <span class="rankname" title="${it.region}">${it.region}</span>
       <span class="rankbar split" title="${tip}"><span class="rbtrack" style="width:${totalW.toFixed(1)}%"><i style="width:${okW.toFixed(1)}%"></i></span></span>
-      <span class="rankval" title="合格份数 / 提交份数">${it.value} / ${it.sub} 份</span>
+      <span class="rankval" title="全项合格份数 / 提交份数（含不合格项或整份不合格均计不合格）">${it.value} / ${it.sub} 份</span>
     </div>`;
   }).join("");
 }
@@ -1511,8 +1511,8 @@ function render(){
       <div class="rankwrap"><div class="ranktitle">整改率排行</div><div id="selfRankRect"></div></div>
     </div>
     <div class="grid2" style="margin-top:14px">
-      <div class="rankwrap"><div class="ranktitle">开店自检合格份数排行 <span class="desc">按合格份数降序 · 合格 / 提交</span></div><div id="selfRankHgOpen"></div></div>
-      <div class="rankwrap"><div class="ranktitle">打烊自检合格份数排行 <span class="desc">按合格份数降序 · 合格 / 提交</span></div><div id="selfRankHgClose"></div></div>
+      <div class="rankwrap"><div class="ranktitle">开店自检合格份数排行 <span class="desc">按全项合格份数降序 · 全项合格 / 提交</span></div><div id="selfRankHgOpen"></div></div>
+      <div class="rankwrap"><div class="ranktitle">打烊自检合格份数排行 <span class="desc">按全项合格份数降序 · 全项合格 / 提交</span></div><div id="selfRankHgClose"></div></div>
     </div>
     <div class="grid2" style="margin-top:14px">
       <div class="rankwrap"><div class="ranktitle">自检整改单 · 未完成区域排名 <span class="desc">按未完成整改单数降序，含整改率分数</span></div><div id="selfRankUndone"></div></div>
