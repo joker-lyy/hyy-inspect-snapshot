@@ -147,6 +147,9 @@
   .rankbar{height:10px;background:#eef1f7;border-radius:6px;overflow:hidden}
   .rankbar > i{display:block;height:100%;background:linear-gradient(90deg,#2f6bff,#7c5cff);border-radius:6px}
   .rankval{text-align:right;font-size:12px;font-weight:700;color:var(--ink);white-space:nowrap}
+  .rankrow.rect{grid-template-columns:22px 104px 1fr 104px}
+  .rankrow.rect .rankname{overflow:visible}
+  .rankrow.rect .rankwarn{margin-left:4px;padding:0 4px;font-size:10px}
   .rankrow .rankbar.split{background:transparent;overflow:visible}
   .rankrow .rankbar.split > .rbtrack{display:block;height:100%;background:#e3e8f2;border-radius:6px;overflow:hidden}
   .rankrow .rankbar.split > .rbtrack > i{display:block;height:100%;background:linear-gradient(90deg,#2f6bff,#7c5cff);border-radius:6px}
@@ -318,7 +321,8 @@ function rankListHTML(summary, metric){
     //   有整改单未整改仍显示 0% 红字 + 需整改标签，保留原警示逻辑。
     items=visibleRegions(summary)
       .map(r=>({region:r.region, value:Number(r[metric]||0),
-                need:(r.rectNeed||0), warn:(r.rectNeed||0)>0&&(r.rectDone||0)===0}))
+                need:(r.rectNeed||0), done:(r.rectDone||0),
+                warn:(r.rectNeed||0)>0&&(r.rectDone||0)<(r.rectNeed||0)}))
       .sort((a,b)=> (b.need>0)-(a.need>0) || b.value - a.value);
   } else {
     items=visibleRegions(summary).map(r=>({region:r.region, value:Number(r[metric]||0)}))
@@ -338,8 +342,8 @@ function rankListHTML(summary, metric){
     const w=hasNeed&&max? (it.value/max*100):0;
     const valCls=!hasNeed?"z":(it.value===0?"z":(it.value<40?"low":""));
     const warnSpan=it.warn?'<span class="rankwarn" title="有整改单但未整改">需整改</span>':"";
-    const valTxt=hasNeed?pct(it.value):'<span class="ranknone" title="本周期无整改单">—</span>';
-    return `<div class="rankrow">
+    const valTxt=hasNeed?`整改完成 ${pct(it.value)}`:'<span class="ranknone" title="本周期无整改单">—</span>';
+    return `<div class="rankrow${isRect?" rect":""}">
       <span class="rankno ${mc}">${idx+1}</span>
       <span class="rankname" title="${it.region}">${it.region}${warnSpan}</span>
       <span class="rankbar"><i style="width:${w.toFixed(1)}%"></i></span>
