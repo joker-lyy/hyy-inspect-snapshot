@@ -1237,7 +1237,10 @@ function renderSelfRisk(d){
     });
     return mm;
   };
-  const merged=mergeBad(cur), mergedWk=mergeBad(wkLast), mergedMo=mergeBad(moLast);
+  const merged=mergeBad(cur), mergedWk=mergeBad(wkLast);
+  // 月对比按用户 2026-12-17 口径：本月 vs 本周（不再 vs 上月）
+  const mergedMo=mergeBad((sf.month&&sf.month.this&&sf.month.this.items)||{});
+  const mergedWkCur=mergeBad((sf.week&&sf.week.this&&sf.week.this.items)||{});
   const labelTxt=o=>{ const s=o.labels.map(shortName); return (s.indexOf("三文鱼")>=0&&s.indexOf("鲷鱼")>=0)?"三文鱼/鲷鱼":s.join("/"); };
   const storesOf=o=>{
     // storeIds 为 storeId 长码，名称/区域由后端按名册翻译（storeNames/storeRegions 同序）
@@ -1268,7 +1271,7 @@ function renderSelfRisk(d){
         <td class="l">${o.title||"—"}</td><td>${o.categoryName||"—"}</td>
         <td><b style="color:#dc2626">${o.bxjcsBhg}</b></td>
         ${cmpCell(o,mergedWk,wkLbl)}
-        ${cmpCell(o,mergedMo,"上月")}
+        ${cmpCell(mergedMo[(o.title||"")+"|"+(o.categoryName||"")]||{bxjcsBhg:0},mergedWkCur,"本周")}
         <td class="l">${names.length?shown:"—"}</td></tr>`;
     });
     badHtml+='</tbody></table></div>';
@@ -1276,7 +1279,7 @@ function renderSelfRisk(d){
   const regionNote=(REGION!=="全部")?"涉及门店已按当前区域筛选；不合格次数为全组织口径。":"";
   document.getElementById("selfFocusTable").innerHTML = unionKpi
     + `<div class="section-title" style="margin-top:14px;color:#b91c1c">🔴 三品项发生的不合格项（效期 / 三文鱼 / 鲷鱼）</div>` + badHtml
-    + `<div class="note">* 不合格门店数 = 该品项出现不合格的门店数（按「已点评」口径，随所选时间段/区域联动）；并集 = 三品项任一不合格的门店去重数。三文鱼与鲷鱼在自检模板中为同一检查项，数据合并统计。<b>周对比</b> = 本期 vs ${wkLbl}、<b>月对比</b> = 本期 vs 上月的不合格次数环比（▲红升 / ▼绿降 / ＝持平；上期无该检查项则显示 —）。${regionNote}</div>`;
+    + `<div class="note">* 不合格门店数 = 该品项出现不合格的门店数（按「已点评」口径，随所选时间段/区域联动）；并集 = 三品项任一不合格的门店去重数。三文鱼与鲷鱼在自检模板中为同一检查项，数据合并统计。<b>周对比</b> = 本期 vs ${wkLbl}、<b>月对比</b> = 本月 vs 本周的不合格次数对比（▲红升 / ▼绿降 / ＝持平；对比周期无该检查项则显示 —）。${regionNote}</div>`;
   // 优先跟进门店名单（按 自检 信号；区域筛选）
   const list = (sr.list||[]).filter(r=> REGION==="全部" || r.region===REGION);
   let listHtml = `<div class="scroll"><table><thead><tr>
