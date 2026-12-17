@@ -342,7 +342,7 @@ function rankListHTML(summary, metric){
     const w=hasNeed&&max? (it.value/max*100):0;
     const valCls=!hasNeed?"z":(it.value===0?"z":(it.value<40?"low":""));
     const warnSpan=it.warn?'<span class="rankwarn" title="有整改单但未整改">需整改</span>':"";
-    const valTxt=hasNeed?`整改完成 ${pct(it.value)}`:'<span class="ranknone" title="本周期无整改单">—</span>';
+    const valTxt=hasNeed?pct(it.value):'<span class="ranknone" title="本周期无整改单">—</span>';
     return `<div class="rankrow${isRect?" rect":""}">
       <span class="rankno ${mc}">${idx+1}</span>
       <span class="rankname" title="${it.region}">${it.region}${warnSpan}</span>
