@@ -708,7 +708,9 @@ function renderSelf(s, showCmp){
     ? `纳入自检计划 ${planStores} 家`
     : `纳入${subLabel}计划 ${planStores} 家（非全部 ${k.totalStores||0} 家）`;
   const kpis = `<div class="kpis">
-    ${kpiCard("完成率",pct(k.completionRate),"",`提交门店 ${k.submittedStores||0} / 有效门店 ${k.totalStores||0}`,"rate")}
+    ${kpiCard("完成率",pct(k.completionRate),"",k.weeklyMerged
+      ?`打卡 ${k.completed||0} 次 / 应 ${k.should||0} 次（含周检，按次口径）`
+      :`提交门店 ${k.submittedStores||0} / 有效门店 ${k.totalStores||0}`,"rate")}
     ${kpiCard("整改率",pct(k.rectRate),"",`整改完成 ${k.rectDone} / 需整改 ${k.rectNeed}`,"green")}
     ${kpiCard("闭环率",pct(k.closedRate),"",`已闭环 ${k.closed} / 需整改 ${k.rectNeed}`,"green")}
     ${kpiCard("总门店数",k.totalStores||0,"家",planNote, "")}
