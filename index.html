@@ -175,6 +175,7 @@
         <button data-p="month">本月</button>
         <button data-p="week">本周</button>
         <button data-p="lastweek">上周</button>
+        <button data-p="year">年度</button>
         <button data-p="custom">自定义</button>
       </div>
       <span id="customRange" style="display:none;align-items:center;gap:6px">
@@ -198,6 +199,7 @@ let DATA=null, PERIOD="week", REGION="全部", SELF_SUB="all", SELF_VIEW="daily"
 let BACKEND=true;            // 自动探测：本机 Flask 为 true，云端静态快照为 false
 let STATIC_NOTE="";          // 静态快照模式下的提示
 let userChosePeriod=false;   // 用户是否手动点选过周期（用于抑制自动兜底）
+let YEAR_ACTIVE=false;       // 是否处于「年度」视图（复用 custom 区间，今年 1/1 → 今天）
 let autoNote="";             // 自动兜底时展示的提示文案
 const PERIOD_OPTS='<option value="current">当前(随主视图)</option><option value="week_this">本周</option><option value="week_last">上周</option><option value="month_this">本月</option><option value="month_last">上月</option>';
 
@@ -1750,7 +1752,8 @@ function weekHasData(){
   return (sCnt>0)||(cCnt>0);
 }
 function updatePeriodUI(){
-  document.querySelectorAll("#periodSeg button").forEach(x=>x.classList.toggle("on", x.dataset.p===PERIOD));
+  document.querySelectorAll("#periodSeg button").forEach(x=>x.classList.toggle("on",
+    x.dataset.p===PERIOD || (PERIOD==="custom" && x.dataset.p==="year" && YEAR_ACTIVE===true)));
 }
 // 初始/自动加载时，若本周无数据则自动切上周，避免周一打开一片空白
 function autoFallbackIfEmpty(){
@@ -1816,6 +1819,20 @@ document.querySelectorAll("#periodSeg button").forEach(b=>{
   b.onclick=()=>{
     document.querySelectorAll("#periodSeg button").forEach(x=>x.classList.remove("on"));
     b.classList.add("on"); PERIOD=b.dataset.p; userChosePeriod=true;
+    if(PERIOD==="year"){
+      // 年度 = 今年 1 月 1 日 → 今天（复用后端自定义区间计算，含上一等长区间对比）
+      if(BACKEND===false){ alert("静态快照版不支持年度视图，请使用本机部署版。"); return; }
+      const now=new Date();
+      const z=n=>String(n).padStart(2,"0");
+      const s=now.getFullYear()+"-01-01", e=now.getFullYear()+"-"+z(now.getMonth()+1)+"-"+z(now.getDate());
+      const si=document.getElementById("startD"), ei=document.getElementById("endD");
+      if(si) si.value=s; if(ei) ei.value=e;
+      PERIOD="custom"; YEAR_ACTIVE=true; updatePeriodUI();
+      showCustomRange(false);
+      fetchData(s,e);
+      return;
+    }
+    YEAR_ACTIVE=false;
     if(PERIOD==="custom"){
       if(BACKEND===false){ alert("静态快照版不支持自定义区间，请使用本机部署版。"); return; }
       showCustomRange(true); defaultCustomDates();
@@ -1855,7 +1872,7 @@ document.getElementById("shareBtn").onclick=()=>{
   const btn=document.getElementById("shareBtn");
   const oldTxt=btn.textContent; btn.textContent="复制中…";
   const labelMap={"month":"本月","week":"本周","lastweek":"上周"};
-  const periodLabel = PERIOD==="custom" ? "自定义区间" : (labelMap[PERIOD]||PERIOD);
+  const periodLabel = PERIOD==="custom" ? (YEAR_ACTIVE?"年度":"自定义区间") : (labelMap[PERIOD]||PERIOD);
   const finish=(u)=>{ btn.textContent=oldTxt; alert("✅ 分享链接已复制到剪贴板：\n\n"+u+"\n\n对方打开后将只显示你选择的「"+periodLabel+"」数据。"); };
   if(navigator.clipboard && navigator.clipboard.writeText){
     navigator.clipboard.writeText(shareUrl).then(()=>finish(shareUrl)).catch(()=>{ window.prompt("请手动复制此分享链接：", shareUrl); btn.textContent=oldTxt; });
