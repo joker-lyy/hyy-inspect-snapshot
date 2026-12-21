@@ -522,12 +522,14 @@ function renderWeekly(){
   const total = k.totalStores || 0;
   const submitted = k.submittedStores || 0;
   const unsubmitted = k.unsubmitted || 0;
+  // 2026-12-21：与「开店提交」同款 KPI 版式（完成率/整改率/闭环率/总门店数/已提交门店/需整改/逾期）
   return `<div class="kpis">
-    ${kpiCard("周检完成率", pct(k.completionRate), "", `已提交 ${submitted} / 有效门店 ${total}`, "rate")}
-    ${kpiCard("已提交门店", submitted, "家", `本周新上线，分母为全部有效门店`, "")}
-    ${kpiCard("未提交门店", unsubmitted, "家", `尚未提交周检 ${unsubmitted} 家`, unsubmitted>0?"warn":"good")}
-    ${kpiCard("周检合格率", (k.evaluatedReports||0)>0?pct(k.passRate):"—", "", `合格 ${k.passed||0} / 已点评 ${k.evaluatedReports||0} 次（共提交 ${k.totalReports||0} 次）`, (k.evaluatedReports||0)>0?(k.passRate>=90?"good":(k.passRate>=75?"warn":"bad")):"")}
-    ${kpiCard("待整改", k.rectNeed||0, "项", `整改中 ${k.doing||0}`, (k.rectNeed||0)>0?"warn":"")}
+    ${kpiCard("完成率", pct(k.completionRate), "", `提交门店 ${k.submittedStores||0} / 有效门店 ${k.totalStores||0}`, "rate")}
+    ${kpiCard("整改率", pct(k.rectRate), "", `整改完成 ${k.rectDone||0} / 需整改 ${k.rectNeed||0}`, "green")}
+    ${kpiCard("闭环率", pct(k.closedRate), "", `已闭环 ${k.closed||0} / 需整改 ${k.rectNeed||0}`, "green")}
+    ${kpiCard("总门店数", k.totalStores||0, "家", `全部有效门店（每周自检一次）`, "")}
+    ${kpiCard("已提交门店", k.submittedStores||0, "家", `未提交 ${unsubmitted} 家 / 共提交周检 ${k.totalReports||0} 次`, "")}
+    ${kpiCard("需整改", k.rectNeed||0, "项", `整改中 ${k.doing||0}`, (k.rectNeed||0)>0?"warn":"")}
     ${kpiCard("逾期", k.overdue||0, "项", "", (k.overdue||0)>0?"danger":"")}
   </div>`;
 }
