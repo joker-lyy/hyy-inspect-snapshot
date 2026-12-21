@@ -596,7 +596,8 @@ function paintWeeklyTable(t){
       const csType=cs==="整改中"?"y":"n";
       const dl=r.shouldCorrected||"";
       const ov=(dl&&dl<_tstr)||(r.expiredStatus==="逾期");
-      html += `<tr><td>${r.fullName}</td><td>${r.region}</td><td>${r.reportDate}</td><td>${r.templateName}</td>
+      const wt=r.weeklyTag?` ${pill(r.weeklyTag,"b")}`:"";
+      html += `<tr><td>${r.fullName}${wt}</td><td>${r.region}</td><td>${r.reportDate}</td><td>${r.templateName}</td>
         <td>${pill(cs,csType)}</td><td>${dl||"—"}</td><td>${pill(ov?"逾期":"正常",ov?"r":"n")}</td></tr>`;
     });
     html += `</tbody></table></div><div class="note">共 ${rows.length} 条未完成整改（涉及 ${new Set(rows.map(r=>r.storeCode)).size} 家门店）${REGION!=="全部"?"（已按 "+REGION+" 筛选）":""}；超期状态按慧运营整改期限判断——超过期限仍未整改即逾期</div>`;
@@ -782,7 +783,8 @@ function paintSelfTable(t){
     rows.forEach(r=>{
       const ip=r.isPassString||"";
       const ipType=ip.indexOf("不合格")>=0?"r":(ip.indexOf("有不合格")>=0?"y":"g");
-      html+=`<tr><td>${r.fullName}</td><td>${r.region}</td><td>${r.reportDate}</td><td>${r.templateName}</td>
+      const wt=r.weeklyTag?` ${pill(r.weeklyTag,"b")}`:"";
+      html+=`<tr><td>${r.fullName}${wt}</td><td>${r.region}</td><td>${r.reportDate}</td><td>${r.templateName}</td>
         <td>${pill(ip,ipType)}</td><td>${r.expiredStatus==="逾期"?pill("逾期","r"):pill("正常","g")}</td>
         <td>${r.realCorrected?r.realCorrected.slice(0,10):"—"}</td></tr>`;
     });
