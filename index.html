@@ -753,12 +753,13 @@ function paintSelfTable(t){
       <th>门店</th><th>区域</th><th>门店编码</th><th>已提交</th><th>应完成</th><th>未完成</th>
       <th>完成率</th><th>合格</th><th>不合格</th><th>店均评分 ↓</th></tr></thead><tbody>`;
     rows.forEach(r=>{
-      html+=`<tr><td>${r.fullName}</td><td>${r.region}</td><td>${r.storeCode}</td><td>${r.completed}</td>
+      const wt=r.weeklyTag?` ${pill(r.weeklyTag,"b")}`:"";
+      html+=`<tr><td>${r.fullName}${wt}</td><td>${r.region}</td><td>${r.storeCode}</td><td>${r.completed}</td>
         <td>${r.should}</td><td>${r.unfinished}</td>
         <td>${pill(pct(r.completionRate),rateCls(r.completionRate))}</td>
         <td>${r.hg}</td><td>${r.bhg}</td><td>${r.dppjf}</td></tr>`;
     });
-    const typeLabel=SELF_SUB==="open"?"开店提交":(SELF_SUB==="close"?"打烊提交":"每日自检提交(开店+打烊合并)");
+    const typeLabel=SELF_SUB==="open"?"开店提交":(SELF_SUB==="close"?"打烊提交":(cur.kpi&&cur.kpi.weeklyMerged?"每日自检提交(开店+打烊合并)+周检提交":"每日自检提交(开店+打烊合并)"));
     html+=`</tbody></table></div><div class="note">共 ${rows.length} 家门店 · ${typeLabel} · 按<b>店均评分从高到低</b>排序${REGION!=="全部"?"（已按 "+REGION+" 筛选）":""}</div>`;
   }else if(t==="pass"){
     const rows=sortByAvgScore(filterByRegion(cur.passRows||[]));
@@ -767,7 +768,8 @@ function paintSelfTable(t){
       <th>完成率</th><th>合格次数</th><th>不合格次数</th><th>店均评分 ↓</th></tr></thead><tbody>`;
     if(rows.length===0) html+=`<tr><td colspan="9" style="color:var(--sub);text-align:center;padding:16px">本筛选暂无合格门店</td></tr>`;
     rows.forEach(r=>{
-      html+=`<tr><td>${r.fullName}</td><td>${r.region}</td><td>${r.storeCode}</td><td>${r.completed}</td>
+      const wt=r.weeklyTag?` ${pill(r.weeklyTag,"b")}`:"";
+      html+=`<tr><td>${r.fullName}${wt}</td><td>${r.region}</td><td>${r.storeCode}</td><td>${r.completed}</td>
         <td>${r.should}</td>
         <td>${pill(pct(r.completionRate),rateCls(r.completionRate))}</td>
         <td><b style="color:#16a34a">${r.hg}</b></td><td>${r.bhg}</td><td>${r.dppjf}</td></tr>`;
