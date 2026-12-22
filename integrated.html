@@ -39,11 +39,13 @@ body{padding:0}
 <button class="on" onclick="tab(0,this)">📈 巡检看板</button>
 <button onclick="tab(1,this)">📊 效率追踪</button>
 <button onclick="tab(2,this)">🔁 未整改明细</button>
+<button onclick="tab(3,this)">🧾 加盟部自检看板</button>
+<button onclick="tab(4,this)">🚫 自检未提交门店</button>
 </div>
 <iframe class="frame show" src="./index.html"></iframe>
 <div class="pane" id="p1">
 <h1>📊 效率追踪看板</h1>
-<div class="meta">巡检口径：2026-12-01 ~ 2026-12-21（ZJ自检+CG常规巡检） · 整改单快照：2026-12-22 09:09:26 · 生成时间：2026-12-22 11:28</div>
+<div class="meta">巡检口径：2026-12-01 ~ 2026-12-21（ZJ自检+CG常规巡检） · 整改单快照：2026-12-22 09:09:26 · 生成时间：2026-12-22 11:56</div>
 <div class="grid">
 <div class="card"><h2>🏆 区域督导排名 · 红黑榜 <small>完全合格率（本周 vs 上月）</small></h2>
 <table><tr><th>#</th><th>督导</th><th>合格率</th><th>报告数</th><th>未整改项</th></tr><tr class="good"><td>🥇</td><td class="nm">吴纯锋</td><td class="rate">93.3% <span class="up">▲8.5</span><div class="bar" style="width:93%"></div></td><td>476</td><td>18</td></tr><tr class="good"><td>🥈</td><td class="nm">陆海婷</td><td class="rate">91.0% <span class="up">▲10.9</span><div class="bar" style="width:91%"></div></td><td>645</td><td>66</td></tr><tr class=""><td>3</td><td class="nm">谢艺坤</td><td class="rate">89.7% <span class="up">▲14.8</span><div class="bar" style="width:90%"></div></td><td>478</td><td>96</td></tr><tr class="bad"><td>💀</td><td class="nm">陈秀金</td><td class="rate">84.7% <span class="up">▲5.9</span><div class="bar" style="width:85%"></div></td><td>366</td><td>40</td></tr><tr class="bad"><td>💀</td><td class="nm">赖先晓</td><td class="rate">80.8% <span class="up">▲13.2</span><div class="bar" style="width:81%"></div></td><td>590</td><td>129</td></tr></table></div>
@@ -56,13 +58,16 @@ body{padding:0}
 </div>
 </div>
 <iframe class="frame" src="https://unrectified-detail.app.workbuddy.host/?sharecode=CZJL7YQ2L3"></iframe>
+<iframe class="frame" src="https://589fb6397cfe402090af14485025c851.app.workbuddy.host/?sharecode=5MXDVXPFCV"></iframe>
+<iframe class="frame" src="https://71dd538b8631422fb3227b3fa044b72d.app.workbuddy.host"></iframe>
 <script>
 function tab(i,btn){
   document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('on'));
   btn.classList.add('on');
   document.querySelectorAll('.frame').forEach(f=>f.classList.remove('show'));
   document.querySelectorAll('.pane').forEach(p=>p.classList.remove('show'));
-  (i===1?document.getElementById('p1'):document.querySelectorAll('.frame')[i===0?0:1]).classList.add('show');
+  if(i===1){document.getElementById('p1').classList.add('show');return;}
+  document.querySelectorAll('.frame')[i===0?0:i-1].classList.add('show');
 }
 </script>
 </body></html>
